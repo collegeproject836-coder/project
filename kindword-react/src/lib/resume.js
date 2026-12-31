@@ -1,5 +1,7 @@
 import { Bytes, collection, doc, getDocs } from '@firebase/firestore'
 import { db } from '../firebase'
+import { canOpenInApp, openInApp } from './app'
+import { getData } from './data'
 import { toast } from './ui'
 
 /* A résumé PDF is kept in the database next to its application, in pieces, because one record holds 1 MB at most. */
@@ -22,10 +24,12 @@ export async function readResume(id) {
 }
 
 export async function openResume(id) {
-  const tab = window.open('', '_blank') // opened now, because browsers block it after waiting
+  const inApp = canOpenInApp()
+  const tab = inApp ? null : window.open('', '_blank') // opened now, because browsers block it after waiting
   try {
     const file = await readResume(id)
     if (!file) throw new Error('missing')
+    if (inApp) return await openInApp(file, getData().asks.find((a) => a.id === id)?.file || 'resume.pdf')
     const url = URL.createObjectURL(file)
     if (tab) tab.location = url
     else location.href = url

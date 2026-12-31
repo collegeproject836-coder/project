@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef } from 'react'
+import { CookieNotice } from './components/CookieNotice'
 import { Dock, Footer, Header, SideMenu, Toast } from './components/Frame'
 import { useAccount } from './lib/account'
 import { getData, useData } from './lib/data'
@@ -14,6 +15,7 @@ import Home from './pages/Home'
 import HowItWorks from './pages/HowItWorks'
 import Job from './pages/Job'
 import Jobs from './pages/Jobs'
+import Privacy from './pages/Privacy'
 import Questions from './pages/Questions'
 import Refer from './pages/Refer'
 
@@ -38,6 +40,7 @@ function Page({ route }) {
     case 'account': return ready ? <Account /> : <Loading />
     case 'how': return <HowItWorks level={1} />
     case 'questions': return <Questions level={1} />
+    case 'privacy': return <Privacy />
     default: return <Home />
   }
 }
@@ -48,7 +51,7 @@ function titleOf(route) {
     case 'refer': return route.id ? 'Edit job' : 'Post a job'
     case 'activity': return { mine: 'My openings', saved: 'Saved jobs', sent: 'My requests' }[route.tab]
     case 'admin': return { jobs: 'Admin jobs', applications: 'Admin applications' }[route.tab] || 'Admin'
-    default: return { home: 'Home', jobs: 'Find jobs', account: 'Account', how: 'How a referral works', questions: 'Common questions', application: 'Application details' }[route.page]
+    default: return { home: 'Home', jobs: 'Find jobs', account: 'Account', how: 'How a referral works', questions: 'Common questions', privacy: 'Privacy and cookies', application: 'Application details' }[route.page]
   }
 }
 
@@ -74,6 +77,7 @@ export default function App() {
   }
   return (
     <>
+      <CookieNotice />
       <Header onMenu={openMenu} />
       <main data-page={route.page}><Page route={route} /></main>
       <Footer />

@@ -17,7 +17,7 @@ export function parse(address) {
   if (kind) return { hash, id, kind, page: kind === 'edit' ? 'refer' : kind === 'application' ? 'application' : 'job' }
   if (hash.startsWith('activity')) return { hash, page: 'activity', tab: { 'activity-mine': 'mine', 'activity-saved': 'saved' }[hash] || 'sent' }
   if (/^admin(-|$)/.test(hash)) return { hash, page: 'admin', tab: { 'admin-jobs': 'jobs', 'admin-applications': 'applications' }[hash] || '' }
-  return { hash, page: ['jobs', 'refer', 'how', 'questions', 'account'].includes(hash) ? hash : 'home' }
+  return { hash, page: ['jobs', 'refer', 'how', 'questions', 'privacy', 'account'].includes(hash) ? hash : 'home' }
 }
 
 export const useAddress = () => useSyncExternalStore(subscribe, current)

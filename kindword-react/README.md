@@ -47,6 +47,10 @@ To add another admin, add a document to the `admins` collection in Firestore wit
 
 Jobs, applications and résumé PDFs are in Firestore. People need an account to post or apply. Saved and rejected jobs stay in each person's browser.
 
+## Privacy and cookies
+
+Visits are counted with Google Analytics only after the visitor allows it (`src/lib/cookies.js`). The text is in `src/pages/Privacy.jsx`. Keep it true when you change what the site collects or shares.
+
 ## Automatic email
 
 Follow the steps at the top of `email-service/Kindword-Email-Service.gs`. Then either:
@@ -56,6 +60,6 @@ Follow the steps at the top of `email-service/Kindword-Email-Service.gs`. Then e
 
 ## Before real people use it
 
-- Add a privacy notice: the site stores names, emails and résumés, and counts visits.
+- Set `VITE_CONTACT_EMAIL` in `.env`, so the privacy page says who to ask about personal details.
 - Accounts work without confirming the email address.
 - The free Firebase plan has daily limits and 1 GB of storage. Watch Usage in the console.

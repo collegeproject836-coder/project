@@ -1,3 +1,4 @@
+import { canOpenInApp, openInApp } from './app'
 import { date } from './format'
 import { CLOSED, STAGES, jobOf } from './jobs'
 
@@ -16,8 +17,10 @@ export function downloadApplications(data, list) {
     }),
   ]
   const csv = '\ufeff' + rows.map((row) => row.map(cell).join(',')).join('\r\n')
+  const file = new Blob([csv], { type: 'text/csv' })
+  if (canOpenInApp()) return openInApp(file, 'kindword-applications.csv')
   const link = document.createElement('a')
-  link.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }))
+  link.href = URL.createObjectURL(file)
   link.download = 'kindword-applications.csv'
   link.click()
   setTimeout(() => URL.revokeObjectURL(link.href), 10000)

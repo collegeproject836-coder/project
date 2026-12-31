@@ -67,3 +67,11 @@ node_modules/
 
 # dataconnect generated files
 .dataconnect
+
+# Android admin app
+*.apk
+kindword-android/build/
+*.jks
+
+# Temporary test files
+.kwtest/

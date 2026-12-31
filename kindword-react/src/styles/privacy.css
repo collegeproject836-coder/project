@@ -1,0 +1,18 @@
+/* privacy page */
+[data-view=privacy]{background:#fff;padding-block:clamp(32px,4vw,56px) 72px}
+.policy{max-width:680px;font-size:17px;line-height:1.6}.policy h1{font-size:clamp(30px,3.6vw,44px);line-height:1.1}.policy h1+p{margin-top:8px;font-size:15px}
+.policy h2{margin:36px 0 10px;font-size:22px}.policy p+p{margin-top:12px}.policy ul{display:grid;gap:10px;margin:0;padding-left:22px;list-style:disc}.policy ul+p{margin-top:14px}.policy a{overflow-wrap:anywhere}
+.stats{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 20px;margin-top:18px;padding:14px 18px;border:1px solid var(--line);border-radius:14px;background:var(--ground)}
+.login .small{font-size:14px;color:var(--soft)}
+/* cookie question */
+#cookies{position:fixed;z-index:8;left:20px;right:20px;bottom:20px;max-width:860px;margin:auto;display:flex;align-items:center;gap:18px 32px;padding:20px 24px;border:1px solid var(--line);border-radius:18px;background:#fff;color:var(--ink);box-shadow:0 14px 44px #0b153833}
+#cookies>div:first-child{flex:1}#cookies h2{font-size:18px}#cookies p{margin-top:4px;font-size:15px;line-height:1.5;color:var(--soft)}
+.choose{display:grid;grid-template-columns:1fr 1fr;gap:10px}.choose .btn{white-space:nowrap}
+/* messages move up, and the end of the page stays reachable */
+body:has(#cookies) #toast{top:88px;bottom:auto}body:has(#cookies) footer{padding-bottom:190px}html:has(#cookies){scroll-padding-bottom:190px}
+@media(max-width:760px){
+#cookies{left:12px;right:12px;bottom:calc(var(--dock) + 12px);display:grid;gap:14px;padding:16px 18px;border-radius:16px}
+body:has(#cookies) #toast{top:72px}body:has(#cookies) footer{padding-bottom:calc(var(--dock) + 230px)}html:has(#cookies){scroll-padding-bottom:calc(var(--dock) + 230px)}
+/* out of the way while the keyboard is open */
+body:has(input:not([type=checkbox],[type=file]):focus,textarea:focus) #cookies{display:none}
+}

@@ -46,6 +46,7 @@ export function AuthForm({ title, text, canSignUp, email: fixed, level: Heading 
         <button type="button" aria-label={eye} title={eye} onClick={() => setVisible(!visible)}><Icon name={visible ? 'eyeOff' : 'eye'} /></button>
       </div>
       <p className="note4" id="loginMsg" role="alert">{message}</p>
+      {joining && <p className="small">See <a href="#privacy">what we keep and who can see it</a>.</p>}
       <button className="btn" aria-disabled={busy}>{busy ? 'Please wait...' : joining ? 'Create account' : 'Log in'}</button>
       <div className="more4">
         {canSignUp && <button type="button" className="quiet" id="loginSwitch" onClick={() => { setJoining(!joining); setMessage('') }}>{joining ? 'I already have an account' : 'Create an account'}</button>}

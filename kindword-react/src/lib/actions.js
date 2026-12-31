@@ -1,6 +1,7 @@
 import { collection, doc, serverTimestamp, updateDoc, writeBatch } from '@firebase/firestore'
 import { db } from '../firebase'
 import { getAccount } from './account'
+import { IN_APP } from './app'
 import { acceptedFor, getData, setContact, update } from './data'
 import { pay } from './format'
 import { findJob } from './jobs'
@@ -156,6 +157,7 @@ export function saveMail(id, changes) {
 export async function shareJob(job) {
   const text = `${job.title} at ${job.company}, ${job.city}. ${pay(job)}`
   const url = location.href.split('#')[0] + '#job-' + job.id
+  if (IN_APP) return navigator.share?.({ text }) // the app does not know the website's address
   if (navigator.share) return navigator.share({ title: job.title, text, url }).catch(() => {})
   try {
     await navigator.clipboard.writeText(`${text} ${url}`)

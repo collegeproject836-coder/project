@@ -10,7 +10,7 @@ if (/\/admin\/?$/.test(location.pathname)) {
 const root = createRoot(document.getElementById('root'))
 
 if (import.meta.env.VITE_FIREBASE_API_KEY && import.meta.env.VITE_FIREBASE_PROJECT_ID) {
-  const { default: App } = await import('./App')
+  const { default: App } = await (import.meta.env.VITE_APP === 'admin' ? import('./AdminApp') : import('./App'))
   root.render(
     <StrictMode>
       <App />

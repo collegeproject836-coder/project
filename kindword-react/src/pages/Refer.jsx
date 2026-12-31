@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Options } from '../components/Small'
 import { Loading } from '../components/Loading'
 import { getAccount } from '../lib/account'
+import { ADMIN_APP } from '../lib/app'
 import { newJobId, problemSaving, saveJob } from '../lib/actions'
 import { getData, loadContact, useData } from '../lib/data'
 import { FIELDS, findJob } from '../lib/jobs'
@@ -67,7 +68,7 @@ function JobForm({ id }) {
       return
     }
     if (!id) draft = {}
-    const next = id ? getUi().afterEdit : 'activity-mine'
+    const next = id || ADMIN_APP ? getUi().afterEdit : 'activity-mine'
     setUi({ filters: NO_FILTERS })
     go(next)
     if (next === 'activity-mine' && !getUi().storageBlocked) setUi({ notice: id ? 'Changes saved' : 'Job published successfully' })

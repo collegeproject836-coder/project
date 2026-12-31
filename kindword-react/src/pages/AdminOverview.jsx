@@ -1,6 +1,7 @@
 import { EmailService } from '../components/EmailService'
 import { Icon } from '../components/Icon'
 import { Mark, StatusBadge } from '../components/Small'
+import { ADMIN_APP } from '../lib/app'
 import { useData } from '../lib/data'
 import { DAY, ago, shortDate } from '../lib/format'
 import { STATUSES, jobOf, liveJobs, newestFirst } from '../lib/jobs'
@@ -137,7 +138,7 @@ export default function AdminOverview() {
           )}
         </div>
       </div>
-      <EmailService />
+      {!ADMIN_APP && <EmailService />}
     </>
   )
 }

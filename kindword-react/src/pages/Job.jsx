@@ -16,7 +16,7 @@ const typed = { name: '', email: '', cv: '', note: '', file: null }
 
 function checkFile(input) {
   const file = input.files[0]
-  input.setCustomValidity(!file ? '' : !/\.pdf$/i.test(file.name) ? 'Choose a PDF file.' : file.size > MAX_PDF ? 'Choose a PDF smaller than 5 MB.' : '')
+  input.setCustomValidity(!file ? '' : !/\.pdf$/i.test(file.name) && file.type !== 'application/pdf' ? 'Choose a PDF file.' : file.size > MAX_PDF ? 'Choose a PDF smaller than 5 MB.' : '')
   if (file) input.reportValidity()
   typed.file = file || null
 }

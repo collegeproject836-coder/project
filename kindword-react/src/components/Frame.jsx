@@ -34,7 +34,7 @@ export function Header({ onMenu }) {
 const FOOTER = [
   ['For job seekers', [['jobs', 'Find jobs'], ['activity', 'My requests'], ['activity-saved', 'Saved jobs']]],
   ['For employees', [['refer', 'Post a job'], ['activity-mine', 'My openings']]],
-  ['Learn more', [['how', 'How a referral works'], ['questions', 'Common questions']]],
+  ['Learn more', [['how', 'How a referral works'], ['questions', 'Common questions'], ['privacy', 'Privacy and cookies']]],
 ]
 
 export function Footer() {
@@ -101,6 +101,7 @@ export function SideMenu({ ref }) {
         <h2>Help</h2>
         {link('how', 'route', 'How a referral works')}
         {link('questions', 'question', 'Common questions')}
+        {link('privacy', 'shield', 'Privacy and cookies')}
       </nav>
     </dialog>
   )

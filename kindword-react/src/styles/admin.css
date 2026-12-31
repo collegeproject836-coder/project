@@ -43,3 +43,6 @@
 .secret button{position:absolute;right:2px;top:50%;translate:0 -50%;display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:10px;background:none;color:var(--soft);cursor:pointer}.secret button:hover{color:var(--blue)}
 /* header between phone and wide screens: Saved and Account show as icons, so everything stays on one line */
 @media(min-width:761px) and (max-width:1180px){.actions{gap:10px}.actions a:not(.btn){min-width:44px;min-height:44px;justify-content:center}.actions a:not(.btn) span{display:none}}
+
+/* Android admin app */
+.adminApp{padding-bottom:24px;min-height:100vh;background:var(--ground)}.adminApp .tools2,.adminApp .before{display:none}.adminApp .appBack{margin:0;padding:18px 20px 0}.adminApp .logo{pointer-events:none}

@@ -33,6 +33,7 @@ const PATHS = {
   searchFill: <><circle className="fill" cx="10.5" cy="10.5" r="7" /><path d="M16 16l5 5" /></>,
   bookmarkFill: <path className="fill" d="M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16l-7-5z" />,
   share: <><circle cx="18" cy="5" r="2.8" /><circle cx="6" cy="12" r="2.8" /><circle cx="18" cy="19" r="2.8" /><path d="M8.5 10.7l7-4.2M8.5 13.3l7 4.2" /></>,
+  shield: <path d="M12 2.5l8 3v6q0 7-8 10-8-3-8-10v-6zM8.5 12l2.5 2.5 4.5-5" />,
   spinner: <path d="M12 3a9 9 0 1 1-9 9" />,
   suitcase: <><rect x="2" y="7" width="20" height="14" rx="2" /><path d="M8 7V4h8v3" /></>,
   trend: <path d="M3 17l6-6 4 4 8-9M15 6h6v6" />,
