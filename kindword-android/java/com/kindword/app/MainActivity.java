@@ -1,5 +1,9 @@
 package com.kindword.app;
 
+import android.accounts.Account;
+import android.accounts.AccountManager;
+import android.accounts.AuthenticatorException;
+import android.accounts.OperationCanceledException;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
@@ -21,6 +25,9 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Toast;
 
+import org.json.JSONException;
+import org.json.JSONObject;
+
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.util.Collections;
@@ -31,9 +38,12 @@ public class MainActivity extends Activity {
     private static final String HOST = "appassets.androidplatform.net";
 
     private static final int CHOOSE_FILE = 1;
+    private static final int CHOOSE_ACCOUNT = 2;
+    private static final String GOOGLE = "com.google";
 
     private WebView web;
     private ValueCallback<Uri[]> chosen; // waiting for a file from the phone
+    private String googleClient; // the Firebase project that a Google login is for
 
     @Override
     protected void onCreate(Bundle state) {
@@ -73,9 +83,54 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onActivityResult(int request, int result, Intent data) {
+        if (request == CHOOSE_ACCOUNT) {
+            String name = result == RESULT_OK && data != null ? data.getStringExtra(AccountManager.KEY_ACCOUNT_NAME) : null;
+            if (name == null || googleClient == null) googleAnswer(null, "canceled");
+            else googleToken(new Account(name, GOOGLE), true);
+            return;
+        }
         if (request != CHOOSE_FILE || chosen == null) return;
         chosen.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(result, data));
         chosen = null;
+    }
+
+    /** Asks the phone for proof, meant only for our Firebase project, that this Google account is theirs. */
+    private void googleToken(final Account account, final boolean mayRetry) {
+        AccountManager.get(this).getAuthToken(account, "audience:server:client_id:" + googleClient, null, this, future -> {
+            try {
+                String token = future.getResult().getString(AccountManager.KEY_AUTHTOKEN);
+                if (token == null) {
+                    googleAnswer(null, "setup");
+                } else if (mayRetry && isOld(token)) {
+                    // The phone may hand out one it saved earlier, so ask for a new one.
+                    AccountManager.get(this).invalidateAuthToken(GOOGLE, token);
+                    googleToken(account, false);
+                } else {
+                    googleAnswer(token, null);
+                }
+            } catch (OperationCanceledException e) {
+                googleAnswer(null, "canceled");
+            } catch (IOException e) {
+                googleAnswer(null, "network");
+            } catch (AuthenticatorException | RuntimeException e) {
+                googleAnswer(null, "setup"); // usually: this app's SHA-1 is not in the Firebase project
+            }
+        }, null);
+    }
+
+    private static boolean isOld(String token) {
+        try {
+            byte[] details = Base64.decode(token.split("\\.")[1], Base64.URL_SAFE);
+            return new JSONObject(new String(details, "UTF-8")).getLong("exp") * 1000 < System.currentTimeMillis() + 5 * 60 * 1000;
+        } catch (JSONException | IOException | RuntimeException e) {
+            return true;
+        }
+    }
+
+    private void googleAnswer(String token, String problem) {
+        if (isDestroyed()) return;
+        String answer = (token == null ? "null" : JSONObject.quote(token)) + "," + (problem == null ? "null" : JSONObject.quote(problem));
+        web.evaluateJavascript("window.kindwordGoogle && kindwordGoogle(" + answer + ")", null);
     }
 
     private void open(Intent intent, String problem) {
@@ -159,6 +214,19 @@ public class MainActivity extends Activity {
 
     /** What the pages can ask the app to do. See src/lib/app.js in kindword-react. */
     private class Bridge {
+        /** Shows the Google accounts on this phone. The answer goes to window.kindwordGoogle(token, problem). */
+        @JavascriptInterface
+        public void googleSignIn(String clientId) {
+            runOnUiThread(() -> {
+                googleClient = clientId;
+                try {
+                    startActivityForResult(AccountManager.newChooseAccountIntent(null, null, new String[] {GOOGLE}, null, null, null, null), CHOOSE_ACCOUNT);
+                } catch (ActivityNotFoundException e) {
+                    googleAnswer(null, "setup");
+                }
+            });
+        }
+
         @JavascriptInterface
         public void share(String text) {
             Intent send = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text);

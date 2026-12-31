@@ -1,7 +1,7 @@
-import { GoogleAuthProvider, createUserWithEmailAndPassword, onAuthStateChanged, sendPasswordResetEmail, signInWithEmailAndPassword, signInWithPopup, signOut } from '@firebase/auth'
+import { GoogleAuthProvider, createUserWithEmailAndPassword, onAuthStateChanged, sendPasswordResetEmail, signInWithCredential, signInWithEmailAndPassword, signInWithPopup, signOut } from '@firebase/auth'
 import { doc, getDoc } from '@firebase/firestore'
 import { auth, db } from '../firebase'
-import { IN_APP } from './app'
+import { IN_APP, canUseGoogleInApp, googleTokenFromApp } from './app'
 import { createStore } from './createStore'
 
 /* user is null when logged out. isAdmin is null while it is being checked. */
@@ -24,9 +24,14 @@ export const ADMIN_EMAIL = import.meta.env.VITE_ADMIN_EMAIL || ''
 
 export const logIn = (email, password) => signInWithEmailAndPassword(auth, email, password)
 export const signUp = (email, password) => createUserWithEmailAndPassword(auth, email, password)
-/** Google does not allow its login page inside an app's web page, so the Android apps do not offer it. */
-export const CAN_USE_GOOGLE = !IN_APP
-export function logInWithGoogle() {
+export const CAN_USE_GOOGLE = !IN_APP || canUseGoogleInApp()
+export async function logInWithGoogle() {
+  if (IN_APP) {
+    const token = await googleTokenFromApp()
+    return signInWithCredential(auth, GoogleAuthProvider.credential(token)).catch((error) => {
+      throw error.code === 'auth/invalid-credential' ? { code: 'app/setup' } : error
+    })
+  }
   const google = new GoogleAuthProvider()
   google.setCustomParameters({ prompt: 'select_account' })
   return signInWithPopup(auth, google)
@@ -59,13 +64,16 @@ export function whyNot(error) {
       return 'This account has been turned off.'
     case 'auth/popup-closed-by-user':
     case 'auth/cancelled-popup-request':
+    case 'app/canceled':
       return '' // they changed their mind
     case 'auth/popup-blocked':
       return 'Your browser blocked the Google window. Allow pop-ups for this site, then try again.'
     case 'auth/operation-not-allowed':
     case 'auth/unauthorized-domain':
+    case 'app/setup':
       return 'Google sign-in is not available here yet. Use your email and password.'
     case 'auth/network-request-failed':
+    case 'app/network':
       return 'No connection. Check your internet and try again.'
     default:
       return 'Something went wrong. Please try again.'

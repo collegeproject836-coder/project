@@ -12,6 +12,16 @@ if (IN_APP && window.KindwordApp?.share) {
 /** The app opens files with other apps on the phone, because its page cannot show or download them. */
 export const canOpenInApp = () => IN_APP && typeof window.KindwordApp?.openFile === 'function'
 
+/** The app shows the Google accounts on the phone, because Google does not allow its login page inside an app's page. */
+export const canUseGoogleInApp = () => IN_APP && !!import.meta.env.VITE_GOOGLE_CLIENT_ID && typeof window.KindwordApp?.googleSignIn === 'function'
+
+/** Resolves with Google's proof of who this is. Rejects with a code: app/canceled, app/network or app/setup. */
+export const googleTokenFromApp = () =>
+  new Promise((resolve, reject) => {
+    window.kindwordGoogle = (token, problem) => (token ? resolve(token) : reject({ code: `app/${problem}` }))
+    window.KindwordApp.googleSignIn(import.meta.env.VITE_GOOGLE_CLIENT_ID)
+  })
+
 export async function openInApp(blob, name) {
   const base64 = await new Promise((resolve, reject) => {
     const reader = new FileReader()
