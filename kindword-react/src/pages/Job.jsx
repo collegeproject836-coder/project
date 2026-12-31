@@ -6,6 +6,7 @@ import { addApplication, problemSaving } from '../lib/actions'
 import { useAccount } from '../lib/account'
 import { getData, loadContact, useData } from '../lib/data'
 import { getEmailService, recipients, sendAutomatically, useEmailService } from '../lib/email'
+import { pay } from '../lib/format'
 import { findJob, isRejected, myApplication, referralsLeft } from '../lib/jobs'
 import { go } from '../lib/router'
 import { toast } from '../lib/ui'
@@ -85,6 +86,7 @@ function ApplyForm({ job }) {
           {job.skills.map((s) => <label key={s}><input type="checkbox" name="skills" value={s} />{s}</label>)}
         </div>
       </fieldset>
+      <span className="fitBar" aria-hidden="true"><i style={{ scale: `${matched / total} 1` }} /></span>
       <p id="fit" role="status" className="soft">
         {matched
           ? `You match ${matched} of ${total} skills. ${matched === total ? 'Say in your note where you used them.' : 'Use your note to say how you are learning the rest.'}`
@@ -111,6 +113,14 @@ function ApplyForm({ job }) {
 function NextStep({ job }) {
   const data = useData()
   const mine = myApplication(data, job.id)
+  const box = useRef()
+  const [below, setBelow] = useState(false) // this card is further down the screen
+  useEffect(() => {
+    const watch = new IntersectionObserver(([entry]) => setBelow(!entry.isIntersecting && entry.boundingClientRect.top > 0))
+    watch.observe(box.current)
+    return () => watch.disconnect()
+  }, [])
+  const canApply = !job.mine && !mine && !job.hidden && !isRejected(data, job.id) && referralsLeft(job) > 0
   const [title, text] = job.mine
     ? ['This is your opening', 'See who applied, or edit it, in My openings.']
     : mine
@@ -123,10 +133,23 @@ function NextStep({ job }) {
           ? ['Interested in this job?', 'Apply to fill in your details, or reject it to hide it from your list.']
           : ['No referrals left', 'This opening is not taking more applications.']
   return (
-    <div id="asked" className="card">
+    <div id="asked" className="card" ref={box}>
       <h2>{title}</h2>
       <p>{text}</p>
+      {canApply && (
+        <ol className="path3">
+          <li>Tick your skills and write a short note.</li>
+          <li>{job.name} reads your request.</li>
+          <li>If it is a good fit, {job.name} refers you at {job.company}.</li>
+        </ol>
+      )}
       {mine && !job.mine ? <a className="btn" href={`#application-${mine.id}`}>View application</a> : <JobActions job={job} onReject={() => go('jobs')} />}
+      {canApply && (
+        <div className={`quick${below ? ' in' : ''}`}>
+          <p><b>{job.title}</b><span>{pay(job)}</span></p>
+          <a className="btn" href={`#apply-${job.id}`}>Apply</a>
+        </div>
+      )}
     </div>
   )
 }
@@ -143,7 +166,7 @@ export default function Job({ id, applying }) {
   const canApply = applying && !job.mine && !myApplication(data, id) && !job.hidden && !isRejected(data, id) && referralsLeft(job) > 0
   return (
     <section className="band" data-view="job">
-      <p style={{ marginBottom: 22 }}><a href="#jobs">Back to all jobs</a></p>
+      <p><a href="#jobs">Back to all jobs</a></p>
       <div className="detail">
         <div id="jobInfo" className="jd"><JobDetails job={job} heading="h1" /></div>
         <div>{canApply && !user ? <AuthForm title="Log in to apply" text="Then you can fill in the form and follow your application." canSignUp level="h2" /> : canApply ? <ApplyForm job={job} /> : <NextStep job={job} />}</div>

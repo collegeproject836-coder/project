@@ -1,9 +1,10 @@
+import { useEffect, useRef, useState } from 'react'
 import { rejectJob, restoreJob, shareJob, toggleSaved } from '../lib/actions'
 import { useData } from '../lib/data'
 import { ago, count, experience, pay } from '../lib/format'
 import { isRejected, myApplication, referralsLeft } from '../lib/jobs'
 import { Icon } from './Icon'
-import { Mark, Skills } from './Small'
+import { Mark, Skills, toneOf } from './Small'
 
 export function SaveButton({ job, canUndo }) {
   const saved = useData().saved.includes(job.id)
@@ -75,39 +76,64 @@ export function JobCard({ job, canUndo }) {
   )
 }
 
+/** One part of the job details. It gets the class "seen" when it comes on the screen, which starts its animation. */
+function Part({ className = '', children }) {
+  const box = useRef()
+  const [seen, setSeen] = useState(false)
+  useEffect(() => {
+    const watch = new IntersectionObserver(([entry]) => entry.isIntersecting && setSeen(true), { rootMargin: '0px 0px -5% 0px' })
+    watch.observe(box.current)
+    return () => watch.disconnect()
+  }, [])
+  return <section ref={box} className={`jobPart ${className}${seen ? ' seen' : ''}`}>{children}</section>
+}
+
+function Fact({ icon, label, children }) {
+  return <div><dt><Icon name={icon} />{label}</dt><dd>{children}</dd></div>
+}
+
 /** Everything about one opening. */
 export function JobDetails({ job, heading: Heading }) {
   const left = referralsLeft(job)
   return (
-    <>
+    // The key starts the animations again when another job is picked.
+    <div className="jobSheet" key={job.id} style={{ '--t': toneOf(job.company) }}>
       <div className="dTop">
         <Mark name={job.company} />
         <div>
           <Heading>{job.title}</Heading>
           <p>{job.company}</p>
-          <div className="meta">
-            <span><Icon name="pin" />{job.city}</span>
-            <span><Icon name="bag" />{pay(job)}</span>
-            <span>{experience(job.exp)}</span>
-            <span>{job.field}</span>
-          </div>
         </div>
         <div className="tools2">
           <SaveButton job={job} />
           <button className="btn line" data-share={job.id} aria-label={`Share ${job.title}`} onClick={() => shareJob(job)}><Icon name="share" /></button>
         </div>
       </div>
-      <h3>Skills</h3>
-      <Skills list={job.skills} />
-      <h3>Job description</h3>
-      <p className="about">{job.about}</p>
-      <hr />
-      <h3>Employee referral</h3>
-      <div className="refBy">
-        <Mark name={job.name} />
-        <div><b>{job.name}</b><p>{job.role} at {job.company}</p><small>Shared this opening {ago(job.at).toLowerCase()}</small></div>
-      </div>
-      <div className="remain"><Icon name="people" /><span><b>{left}</b> {left === 1 ? 'referral' : 'referrals'} remaining for this job</span></div>
-    </>
+      <dl className="keyFacts">
+        <Fact icon="bag" label="Salary">{pay(job)}</Fact>
+        <Fact icon="trend" label="Experience">{experience(job.exp)}</Fact>
+        <Fact icon="pin" label="Location">{job.city}</Fact>
+        <Fact icon="suitcase" label="Category">{job.field}</Fact>
+      </dl>
+      <Part>
+        <h3>Job description</h3>
+        <p className="about">{job.about}</p>
+      </Part>
+      <Part>
+        <h3>Skills</h3>
+        <Skills list={job.skills} />
+      </Part>
+      <Part className="vouch">
+        <h3>Who can refer you</h3>
+        <div className="refBy">
+          <Mark name={job.name} />
+          <div><b>{job.name}</b><p>{job.role} at {job.company}</p><small>Shared this opening {ago(job.at).toLowerCase()}</small></div>
+        </div>
+        <div className="seats">
+          {job.slots <= 10 && <span aria-hidden="true">{Array.from({ length: job.slots }, (_, n) => <i key={n} className={n < left ? 'free' : undefined} style={{ '--n': n }}><Icon name="person" /></i>)}</span>}
+          <p>{left ? <><b>{left}</b> of {count(job.slots, 'referral')} left</> : 'No referrals left'}</p>
+        </div>
+      </Part>
+    </div>
   )
 }

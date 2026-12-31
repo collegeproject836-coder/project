@@ -3,12 +3,17 @@ import { Icon } from './Icon'
 
 const TONES = ['#0a3cc9', '#5b3fc4', '#0b7253', '#a85a00', '#b53a2c']
 
-/** Coloured initials for a company or a person. The same name always gets the same colour. */
-export function Mark({ name }) {
+/** The same name always gets the same colour. */
+export function toneOf(name) {
   let sum = 0
   for (const c of name) sum += c.charCodeAt(0)
+  return TONES[sum % 5]
+}
+
+/** Coloured initials for a company or a person. */
+export function Mark({ name }) {
   const initials = name.trim().split(/\s+/).slice(0, 2).map((word) => [...word][0]).join('') || '?'
-  return <span className="mark" aria-hidden="true" style={{ '--t': TONES[sum % 5] }}>{initials.toUpperCase()}</span>
+  return <span className="mark" aria-hidden="true" style={{ '--t': toneOf(name) }}>{initials.toUpperCase()}</span>
 }
 
 export function StatusBadge({ status }) {

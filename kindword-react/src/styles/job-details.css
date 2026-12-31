@@ -1,0 +1,46 @@
+/* job details: beside the list on Find jobs, and on the job's own page */
+.jd{--p:clamp(20px,2.6vw,34px);container-type:inline-size}#jobInfo,#jobPanel,.adminApp .jd{padding:var(--p)!important}
+.jobSheet .dTop{align-items:center;margin:calc(-1*var(--p)) calc(-1*var(--p)) 0;padding:calc(var(--p) + 4px) var(--p) var(--p);border-radius:17px 17px 0 0;background:linear-gradient(100deg,color-mix(in srgb,var(--t) 17%,#fff),color-mix(in srgb,var(--t) 6%,#fff))}
+.jobSheet .dTop .mark{box-shadow:0 0 0 4px #fff,0 10px 24px color-mix(in srgb,var(--t) 34%,transparent)}
+.jobSheet .dTop :is(h1,h2){font-size:clamp(26px,2.9vw,38px);line-height:1.1;letter-spacing:-.03em;overflow-wrap:anywhere}.jobSheet .dTop p{margin-top:6px;font-size:17px;color:#33405f}
+.jobSheet .tools2{align-self:flex-start}.jobSheet .tools2 .btn{border-color:transparent}.jobSheet .bookmark[aria-pressed=true] .ic{fill:currentColor}
+.keyFacts{display:grid;grid-template-columns:repeat(4,minmax(0,auto));justify-content:space-between;gap:18px 24px;margin:0 calc(-1*var(--p));padding:20px var(--p);border-bottom:1px solid var(--line)}
+.keyFacts dt{display:flex;align-items:center;gap:7px;font-size:14px;color:var(--soft)}.keyFacts .ic{width:17px;height:17px;color:var(--t)}.keyFacts dd{margin:4px 0 0;font-size:17px;font-weight:650;line-height:1.3;overflow-wrap:anywhere}
+.jobPart{margin-top:28px}.jobPart h3{margin:0 0 10px;font-size:19px}.jobSheet .about{font-size:17px;line-height:1.65}
+.vouch{padding:22px 24px;border-radius:16px;background:#fff6df}.vouch h3{margin-bottom:14px}.jobSheet .vouch .refBy .mark{box-shadow:0 0 0 3px #fff}.vouch .refBy small{color:#5c5238}
+.seats{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin-top:18px;padding-top:16px;border-top:1px solid #efdca8}.seats>span{display:flex;flex-wrap:wrap;gap:6px}
+.seats i{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;box-shadow:inset 0 0 0 1.5px #d8c48c;color:#b39c5c}.seats i.free{background:var(--gold);box-shadow:none;color:var(--deep)}.seats .ic{width:17px;height:17px;stroke-width:2.3}.seats p{font-size:15px;color:#4a3600}.seats b{font-size:20px}
+@container(max-width:600px){.keyFacts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@container(max-width:430px){.jobSheet .dTop{align-items:flex-start}.jobSheet .dTop>div:nth-child(2){flex:1 1 60%}.vouch{padding:18px}}
+/* Apply stays in reach at the bottom of the panel */
+#jobPanel>.decide{position:sticky;bottom:calc(-1*var(--p));z-index:1;margin:24px calc(-1*var(--p)) calc(-1*var(--p));padding:16px var(--p);border-top:1px solid var(--line);background:#fff}
+/* what happens next */
+@media(min-width:861px){[data-view=job] .detail>div:last-child:has(>#asked){position:sticky;top:104px}}
+.path3{counter-reset:s;display:grid;margin:4px 0 22px;padding:0;list-style:none}.path3 li{counter-increment:s;position:relative;min-height:46px;padding:3px 0 14px 44px;font-size:15.5px;line-height:1.45;color:#33405f}
+.path3 li:before{content:counter(s);position:absolute;left:0;top:0;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--tint);color:var(--blue);font-size:14px;font-weight:700}
+.path3 li:not(:last-child):after{content:"";position:absolute;left:14px;top:34px;bottom:4px;border-left:2px solid #cfdafc;transform-origin:top}.path3 li:last-child{min-height:0;padding-bottom:0}
+.fitBar{display:block;height:6px;margin-bottom:-10px;border-radius:6px;background:#e6ebf5;overflow:hidden}.fitBar i{display:block;height:100%;border-radius:6px;background:#1c9a57;transform-origin:left;transition:scale .4s cubic-bezier(.2,.7,.2,1)}
+/* phones: a small Apply bar until the Apply card is on the screen */
+.quick{display:none}
+@media(max-width:860px){
+.quick{position:fixed;z-index:7;left:12px;right:12px;bottom:calc(var(--dock,0px) + 10px);display:flex;align-items:center;gap:14px;padding:10px 10px 10px 18px;border-radius:16px;background:var(--deep);color:#fff;box-shadow:0 12px 34px #0b153852;visibility:hidden;opacity:0;translate:0 24px;transition:translate .3s cubic-bezier(.2,.7,.2,1),opacity .2s,visibility .3s}
+.quick.in{visibility:visible;opacity:1;translate:0 0}#asked .quick p{flex:1;min-width:0;margin:0}.quick :is(b,span){display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.quick b{font-size:15px;font-weight:600}.quick span{font-size:14px;color:#c3cce6}.quick .btn{min-height:46px;padding-inline:26px}
+body:has(.quick.in) #toast{bottom:calc(var(--dock,0px) + 90px)}body:has(#cookies) .quick{display:none}
+}
+@media(prefers-reduced-motion:reduce){.quick,.fitBar i{transition:none}}
+@media(prefers-reduced-motion:no-preference){
+.jobSheet .dTop .mark{animation:stamp .55s cubic-bezier(.3,1.5,.5,1) backwards}
+.jobSheet .dTop>div{animation:lift .55s .08s cubic-bezier(.2,.7,.2,1) backwards}.jobSheet .dTop>.tools2{animation-delay:.2s}
+.keyFacts>div{animation:lift .5s .16s cubic-bezier(.2,.7,.2,1) backwards}.keyFacts>:nth-child(2){animation-delay:.23s}.keyFacts>:nth-child(3){animation-delay:.3s}.keyFacts>:nth-child(4){animation-delay:.37s}
+.jobPart:not(.seen){opacity:0}.jobPart.seen{animation:lift .6s .2s cubic-bezier(.2,.7,.2,1) backwards}
+.seen .skills span{animation:stamp .4s .4s cubic-bezier(.3,1.4,.5,1) backwards}.seen .skills :nth-child(2){animation-delay:.48s}.seen .skills :nth-child(3){animation-delay:.56s}.seen .skills :nth-child(4){animation-delay:.64s}.seen .skills :nth-child(n+5){animation-delay:.72s}
+.seen .seats i{animation:stamp .45s calc(.55s + var(--n)*.09s) cubic-bezier(.3,1.5,.5,1) backwards}
+[data-view=job] .detail>div:last-child{animation:lift .6s .22s cubic-bezier(.2,.7,.2,1) backwards}
+.path3 li:before{animation:stamp .4s .5s cubic-bezier(.3,1.5,.5,1) backwards}.path3 li:nth-child(2):before{animation-delay:.8s}.path3 li:nth-child(3):before{animation-delay:1.1s}
+.path3 li:after{animation:draw .3s .65s ease-out backwards}.path3 li:nth-child(2):after{animation-delay:.95s}
+.bookmark[aria-pressed=true] .ic{animation:stamp .4s cubic-bezier(.3,1.7,.5,1)}
+}
+@keyframes lift{from{opacity:0;translate:0 20px}}
+@keyframes stamp{from{opacity:0;scale:.6}}
+@keyframes draw{from{scale:1 0}}
+.adminApp .jd{border:1px solid var(--line);border-radius:18px;background:#fff}
