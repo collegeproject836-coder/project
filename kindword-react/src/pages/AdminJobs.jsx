@@ -35,7 +35,7 @@ function Row({ job }) {
           ? <button className="quiet" data-ajob={id} aria-label={`See ${applicants} for ${title}`} onClick={showApplicants}>{count(applicants, 'applicant')}</button>
           : <span className="soft">None yet</span>}
       </td>
-      <td><ReferralsUsed used={Math.max(0, job.slots - referralsLeft(job))} slots={job.slots} /></td>
+      <td><ReferralsUsed used={Math.max(0, job.slots - referralsLeft(data, job))} slots={job.slots} /></td>
       <td className="st"><span className={`badge ${job.hidden ? 'no' : ''}`}>{job.hidden ? 'Hidden' : 'Live'}</span></td>
       <td className="acts">
         <button className="quiet" data-ahide={id} aria-label={`${job.hidden ? 'Show' : 'Hide'} ${title}`} onClick={() => toggleHidden(id)}>{job.hidden ? 'Show' : 'Hide'}</button>
@@ -49,7 +49,7 @@ function Row({ job }) {
 export default function AdminJobs() {
   const data = useData()
   const { admin } = useUi()
-  const tests = { '': () => true, live: (j) => !j.hidden, hidden: (j) => j.hidden, full: (j) => !referralsLeft(j) }
+  const tests = { '': () => true, live: (j) => !j.hidden, hidden: (j) => j.hidden, full: (j) => !referralsLeft(data, j) }
   const labels = { '': 'All', live: 'Live', hidden: 'Hidden', full: 'No referrals left' }
   const jobs = data.posts.filter((j) => tests[admin.jobState](j) && matches(admin.jobs, [j.title, j.company, j.name, j.city])).sort(newestFirst)
   return (

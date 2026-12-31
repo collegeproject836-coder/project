@@ -27,23 +27,17 @@ Upload everything inside the `dist` folder to your web host. Opening `dist/index
 | --- | --- |
 | `src/pages` | One file per page |
 | `src/components` | Parts used on several pages: header, footer, menu, job cards, email box |
-| `src/lib` | Database, accounts, email, résumé files, page links |
+| `src/lib` | Saved data, email, résumé files, page links |
 | `src/styles` | Design. The order in `index.css` matters |
 | `src/assets` | Pictures and fonts |
 | `src/firebase.js` | Connection to the Firebase project |
-| `firestore.rules` | Database security rules. Publish them after every change with `firebase deploy --only firestore:rules` |
-| `storage.rules` | Not used now. Résumés are kept in Firestore |
+| `firestore.rules` | Database security rules, to paste in the Firebase console |
+| `storage.rules` | Résumé file security rules, to paste in the Firebase console |
 | `email-service` | Google Apps Script that emails applications automatically |
 
 ## Admin page
 
-Add `/admin` to the site address, for example `http://localhost:5173/admin`, and log in with an admin account.
-
-To make someone an admin, open Firestore Database in the Firebase console and add a document to the `admins` collection. Its ID must be that person's User UID, from Authentication > Users.
-
-## Data
-
-Jobs, applications and résumé PDFs are in Firestore. People need an account to post or apply. Saved and rejected jobs stay in each person's browser.
+Add `/admin` to the site address, for example `http://localhost:5173/admin`, and enter the admin password. How to change the password is explained in `src/lib/adminLogin.js`.
 
 ## Automatic email
 
@@ -54,6 +48,5 @@ Follow the steps at the top of `email-service/Kindword-Email-Service.gs`. Then e
 
 ## Before real people use it
 
-- Add a privacy notice: the site stores names, emails and résumés, and counts visits.
-- Accounts work without confirming the email address.
-- The free Firebase plan has daily limits and 1 GB of storage. Watch Usage in the console.
+- Jobs and applications are saved in each visitor's own browser. Visitors do not see each other's jobs until there is an online database.
+- The admin password is checked in the browser, so it does not protect private data. Use Firebase Authentication once the site uses the online database.

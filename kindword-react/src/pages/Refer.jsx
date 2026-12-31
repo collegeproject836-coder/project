@@ -1,9 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Options } from '../components/Small'
-import { Loading } from '../components/Loading'
-import { getAccount } from '../lib/account'
-import { newJobId, problemSaving, saveJob } from '../lib/actions'
-import { getData, loadContact, useData } from '../lib/data'
+import { saveJob } from '../lib/actions'
+import { getData } from '../lib/data'
 import { FIELDS, findJob } from '../lib/jobs'
 import { go } from '../lib/router'
 import { NO_FILTERS, getUi, setUi, toast } from '../lib/ui'
@@ -18,8 +16,6 @@ function readJob(form) {
   return job
 }
 function problemWith(job) {
-  if (['title', 'company', 'city', 'name', 'role'].some((k) => !job[k])) return 'Fill in every box that is not optional.'
-  if (job.about.length < 30) return 'Write at least 30 characters about the job.'
   if (job.hi < job.lo) return '“Pay up to” must be at least “Pay from”.'
   if (!job.skills.length) return 'Add at least one skill.'
   if (job.skills.length > 6) return 'List no more than 6 skills.'
@@ -28,44 +24,24 @@ function problemWith(job) {
 
 /** Post a new opening, or edit the one with this id. */
 export default function Refer({ id }) {
-  const job = findJob(useData(), id)
-  const allowed = !id || job?.mine || (job && getAccount().isAdmin)
-  useEffect(() => {
-    if (!allowed) go('refer')
-    else if (id) loadContact(id)
-  }, [id, allowed])
-  if (!allowed) return null
-  if (id && !job.contactReady) return <Loading />
-  return <JobForm id={id} />
-}
-
-function JobForm({ id }) {
-  const form = useRef(), busy = useRef(false)
-  const [newId] = useState(newJobId)
-  const [saving, setSaving] = useState(false)
+  const form = useRef()
   const [problem, setProblem] = useState('')
   const [start] = useState(() => {
     const job = id && findJob(getData(), id)
-    return job ? { ...job, skills: job.skills.join(', ') } : { exp: 0, slots: 3, email: getAccount().user.email, ...draft }
+    return job ? { ...job, skills: job.skills.join(', ') } : id ? null : { exp: 0, slots: 3, ...draft }
   })
+  useEffect(() => {
+    if (!start) go('refer')
+  }, [start])
+  if (!start) return null
 
-  const submit = async (e) => {
+  const submit = (e) => {
     e.preventDefault()
-    if (busy.current) return
     const job = readJob(form.current)
     const wrong = problemWith(job)
     setProblem(wrong)
     if (wrong) return
-    busy.current = true
-    setSaving(true)
-    try {
-      await saveJob(id || newId, job, !id)
-    } catch (error) {
-      setProblem(problemSaving(error))
-      setSaving(false)
-      busy.current = false
-      return
-    }
+    saveJob(job, id && findJob(getData(), id) ? id : undefined)
     if (!id) draft = {}
     const next = id ? getUi().afterEdit : 'activity-mine'
     setUi({ filters: NO_FILTERS })
@@ -96,7 +72,7 @@ function JobForm({ id }) {
         </div>
         <form className="card" id="postForm" ref={form} onSubmit={submit} onChange={remember}>
           <h2>Job details</h2>
-          <small>Everyone can see your opening. Emails are shown only to people who log in.</small>
+          <small>Posts are saved only in this browser.</small>
           <label>Job title<input id="pTitle" {...field('title')} required maxLength={80} /></label>
           <div className="g2">
             <label>Company<input id="pCompany" {...field('company')} required maxLength={60} /></label>
@@ -108,16 +84,16 @@ function JobForm({ id }) {
           </div>
           <label>Skills needed <span>(separate with commas, up to 6)</span><input id="pSkills" {...field('skills')} required maxLength={200} placeholder="Excel, Tally, GST returns" /></label>
           <label>About the job<textarea id="pAbout" {...field('about')} required minLength={30} maxLength={1000} /></label>
-          <label>Hiring team email <span>(optional, applicants can send their application here)</span><input id="pHr" {...field('hr')} type="email" pattern="[^@\s]+@[^@\s]+\.[^@\s]+" maxLength={120} placeholder="careers@company.com" /></label>
+          <label>Hiring team email <span>(optional, applicants can send their application here)</span><input id="pHr" {...field('hr')} type="email" maxLength={120} placeholder="careers@company.com" /></label>
           <h3>About you</h3>
           <div className="g2">
             <label>Your name<input id="pName" {...field('name')} required maxLength={80} autoComplete="name" /></label>
             <label>Your job title<input id="pRole" {...field('role')} required maxLength={80} /></label>
           </div>
-          <label>Your email <span>(shown to people who log in)</span><input id="pEmail" {...field('email')} type="email" pattern="[^@\s]+@[^@\s]+\.[^@\s]+" required maxLength={120} autoComplete="email" /></label>
+          <label>Your email <span>(shown to people who apply)</span><input id="pEmail" {...field('email')} type="email" required maxLength={120} autoComplete="email" /></label>
           <label>How many people can you refer?<input id="pSlots" {...field('slots')} type="number" min="1" max="20" required /></label>
           <p className="tag" id="postErr" role="alert" hidden={!problem}>{problem}</p>
-          <button className="btn" id="postBtn" aria-disabled={saving}>{saving ? 'Saving...' : id ? 'Save changes' : 'Post job'}</button>
+          <button className="btn" id="postBtn">{id ? 'Save changes' : 'Post job'}</button>
         </form>
       </div>
     </section>

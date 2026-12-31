@@ -15,5 +15,5 @@ export function createStore(initial) {
     return () => listeners.delete(listener)
   }
 
-  return { get, set, subscribe, use: () => useSyncExternalStore(subscribe, get) }
+  return { get, set, use: () => useSyncExternalStore(subscribe, get) }
 }

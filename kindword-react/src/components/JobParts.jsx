@@ -24,14 +24,13 @@ export function JobActions({ job, onReject }) {
     onReject?.()
   }
 
-  if (job.mine) return <div className="row decide"><a className="btn line" href="#activity-mine">Your opening. See who applied</a></div>
   if (mine) return <div className="row decide"><a className="btn line" href={`#application-${mine.id}`}>Applied. View application</a></div>
   if (job.hidden) return <div className="row decide"><button className="btn line" disabled>Not taking applications</button></div>
   if (isRejected(data, id))
     return <div className="row decide"><button className="btn line" data-restore={id} aria-label={`Restore ${title}`} onClick={() => restoreJob(id)}>Restore</button></div>
   return (
     <div className="row decide">
-      {referralsLeft(job) ? (
+      {referralsLeft(data, job) ? (
         <a className="btn" href={`#apply-${id}`} aria-label={`Apply for ${title}`}>Apply</a>
       ) : (
         <button className="btn line" disabled>No referrals left</button>
@@ -53,6 +52,7 @@ export function JobMeta({ job }) {
 
 /** The card used on Home and Saved jobs. */
 export function JobCard({ job, canUndo }) {
+  const data = useData()
   return (
     <article className="job">
       <div className="top">
@@ -68,7 +68,7 @@ export function JobCard({ job, canUndo }) {
       <div className="by">
         <Mark name={job.name} />
         <div><b>{job.name}</b><p className="soft">{job.role}</p></div>
-        <small>{count(referralsLeft(job), 'referral')} left</small>
+        <small>{count(referralsLeft(data, job), 'referral')} left</small>
       </div>
       <JobActions job={job} />
     </article>
@@ -77,7 +77,7 @@ export function JobCard({ job, canUndo }) {
 
 /** Everything about one opening. */
 export function JobDetails({ job, heading: Heading }) {
-  const left = referralsLeft(job)
+  const left = referralsLeft(useData(), job)
   return (
     <>
       <div className="dTop">

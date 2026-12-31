@@ -138,6 +138,7 @@ export default function AdminOverview() {
         </div>
       </div>
       <EmailService />
+      <p className="admNote">This password only locks the screen. Use Firebase login before real people use the site.</p>
     </>
   )
 }

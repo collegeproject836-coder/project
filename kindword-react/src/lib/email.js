@@ -1,9 +1,8 @@
 import { createStore } from './createStore'
-import { saveMail } from './actions'
-import { getData } from './data'
+import { getData, update } from './data'
+import { readResume } from './files'
 import { isHttps } from './format'
 import { jobOf } from './jobs'
-import { readResume } from './resume'
 import { getUi, mark, toast } from './ui'
 
 const ADDRESS = /^[^\s@,;<>?&]+@[^\s@,;<>?&]+\.[^\s@,;<>?&]+$/
@@ -70,10 +69,18 @@ export function emailLinks(job, a, to, text) {
   return { app: link(app, /Windows/.test(navigator.userAgent) ? 1900 : 12000), gmail: link(gmail, 7000) }
 }
 
-export const markEmailed = (id, to) => saveMail(id, { mailed: Date.now(), mailedTo: to.map((r) => r.email), auto: false, mailFail: undefined })
+export const markEmailed = (id, to) =>
+  update((d) => {
+    const a = d.asks.find((x) => x.id === id)
+    Object.assign(a, { mailed: Date.now(), mailedTo: to.map((r) => r.email), auto: false })
+    delete a.mailFail
+  })
 
 export function emailAgain(id) {
-  saveMail(id, { mailed: undefined, mailedTo: undefined, mailRefused: undefined, key: undefined, mailFail: undefined })
+  update((d) => {
+    const a = d.asks.find((x) => x.id === id)
+    for (const k of ['mailed', 'mailedTo', 'mailRefused', 'key', 'mailFail']) delete a[k]
+  })
   mark('emailOpened', id, false)
 }
 
@@ -122,7 +129,7 @@ export const WHY_NOT_SENT = {
   limit: 'The email service has reached its limit for today.',
   file: 'The email service could not accept the résumé file.',
   bad: 'The email service did not accept some of the details.',
-  cv: 'Your résumé file could not be read, so nothing was sent.',
+  cv: 'The résumé file is no longer in this browser, so nothing was sent.',
   net: 'The email service did not answer, so we cannot confirm it was sent.',
   failed: 'The email service had a problem.',
 }
@@ -138,7 +145,7 @@ const toBase64 = (file) =>
 const newKey = () =>
   crypto.randomUUID?.() || Array.from(crypto.getRandomValues(new Uint8Array(16)), (n) => n.toString(16).padStart(2, '0')).join('')
 
-async function deliver(job, a, to, key) {
+async function deliver(job, a, to) {
   let file = null
   if (a.file) {
     const resume = await readResume(a.id).catch(() => null)
@@ -146,7 +153,7 @@ async function deliver(job, a, to, key) {
     file = { name: a.file, data: await toBase64(resume) }
   }
   return callService({
-    key, // the service sends each key once, so trying again is safe
+    key: a.key, // the service sends each key once, so trying again is safe
     to: to.map((r) => r.email),
     title: job.title,
     company: job.company,
@@ -171,19 +178,22 @@ export async function sendAutomatically(id) {
   if (!canEmail(job, start) || !to.length) return
 
   mark('sending', id, true)
-  const key = start.key || newKey()
-  // "net" stays if the page is closed before an answer comes.
-  await saveMail(id, { key, mailFail: 'net' }).catch(() => {})
-  const result = await deliver(job, start, to, key).catch(() => ({ error: 'net' }))
+  update((d) => {
+    const a = find(d)
+    a.key ??= newKey()
+    a.mailFail = 'net' // stays if the page is closed before an answer comes
+  })
+  const result = await deliver(job, find(getData()), to).catch(() => ({ error: 'net' }))
 
   if (find(getData())) {
     const sent = result?.ok && Array.isArray(result.sent) && result.sent.length > 0
-    await saveMail(
-      id,
-      sent
-        ? { mailed: Date.now(), mailedTo: result.sent, mailRefused: result.refused || [], auto: true, mailFail: undefined }
-        : { mailFail: WHY_NOT_SENT[result?.error] ? result.error : 'failed' },
-    ).catch(() => {})
+    update((d) => {
+      const a = find(d)
+      if (sent) {
+        Object.assign(a, { mailed: Date.now(), mailedTo: result.sent, mailRefused: result.refused || [], auto: true })
+        delete a.mailFail
+      } else a.mailFail = WHY_NOT_SENT[result?.error] ? result.error : 'failed'
+    })
     if (sent) toast('Application emailed.')
   }
   mark('sending', id, false)

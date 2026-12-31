@@ -5,7 +5,7 @@ import { removeApplication, setStatus } from '../lib/actions'
 import { downloadApplications } from '../lib/csv'
 import { useData } from '../lib/data'
 import { WHY_NOT_SENT, recipients } from '../lib/email'
-import { openResume } from '../lib/resume'
+import { openResume } from '../lib/files'
 import { ago, date, dateTime, isHttps, mailto } from '../lib/format'
 import { STATUSES, findJob, jobOf, newestFirst, referralsLeft } from '../lib/jobs'
 import { mark, setAdminFilters, setUi, toast, useUi } from '../lib/ui'
@@ -55,8 +55,9 @@ function Row({ application: a, open }) {
   const change = (e) => {
     const status = +e.target.value
     const live = findJob(data, a.job)
-    if (status > 0 && a.status <= 0 && live && !referralsLeft(live)) return toast('No referrals left for this job.')
-    setStatus(a.id, status, 'Status updated.')
+    if (status > 0 && a.status <= 0 && live && !referralsLeft(data, live)) return toast('No referrals left for this job.')
+    setStatus(a.id, status)
+    toast('Status updated.')
   }
   return (
     <>
@@ -71,7 +72,7 @@ function Row({ application: a, open }) {
         </td>
         <td className="acts">
           <button className="quiet" data-aview={a.id} aria-expanded={open} aria-label={`Details for ${a.name}`} onClick={() => mark('folded', a.id, open)}>{open ? 'Hide details' : 'Show details'}</button>
-          <button className="quiet del" data-adrop={a.id} aria-label={`Delete application from ${a.name}`} onClick={() => removeApplication(a.id, 'Application deleted.', `Delete the application from ${a.name}? This cannot be undone.`)}>Delete</button>
+          <button className="quiet del" data-adrop={a.id} aria-label={`Delete application from ${a.name}`} onClick={() => removeApplication(a.id, 'Application deleted.')}>Delete</button>
         </td>
       </tr>
       {open && <tr className="more"><td colSpan={5}><Form application={a} job={job} /></td></tr>}

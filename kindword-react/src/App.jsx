@@ -1,12 +1,9 @@
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import { Dock, Footer, Header, SideMenu, Toast } from './components/Frame'
-import { useAccount } from './lib/account'
-import { getData, useData } from './lib/data'
+import { getData } from './lib/data'
 import { findJob } from './lib/jobs'
 import { useAddress, useRoute } from './lib/router'
 import { setUi } from './lib/ui'
-import { Loading } from './components/Loading'
-import Account from './pages/Account'
 import Activity from './pages/Activity'
 import Admin from './pages/Admin'
 import Application from './pages/Application'
@@ -17,17 +14,7 @@ import Jobs from './pages/Jobs'
 import Questions from './pages/Questions'
 import Refer from './pages/Refer'
 
-/* Pages that show or save something under a person's name */
-const needsAccount = (route) => route.page === 'refer' || route.page === 'application' || (route.page === 'activity' && route.tab !== 'saved')
-const needsData = (route) => ['jobs', 'job', 'application', 'refer', 'activity', 'admin'].includes(route.page)
-
 function Page({ route }) {
-  const { ready, user } = useAccount()
-  const data = useData()
-  if (needsAccount(route) && ready && !user) return <Account text={route.page === 'refer' ? 'Log in to post a job. You will come straight back here.' : undefined} />
-  if (route.page === 'admin' && ready && !user) return <Admin tab={route.tab} />
-  if (needsData(route) && !(ready && data.ready)) return <Loading offline={data.offline} />
-
   switch (route.page) {
     case 'jobs': return <Jobs />
     case 'job': return <Job key={route.id} id={route.id} applying={route.kind === 'apply'} />
@@ -35,7 +22,6 @@ function Page({ route }) {
     case 'refer': return <Refer key={route.id || 'new'} id={route.id} />
     case 'activity': return <Activity tab={route.tab} />
     case 'admin': return <Admin tab={route.tab} />
-    case 'account': return ready ? <Account /> : <Loading />
     case 'how': return <HowItWorks level={1} />
     case 'questions': return <Questions level={1} />
     default: return <Home />
@@ -48,7 +34,7 @@ function titleOf(route) {
     case 'refer': return route.id ? 'Edit job' : 'Post a job'
     case 'activity': return { mine: 'My openings', saved: 'Saved jobs', sent: 'My requests' }[route.tab]
     case 'admin': return { jobs: 'Admin jobs', applications: 'Admin applications' }[route.tab] || 'Admin'
-    default: return { home: 'Home', jobs: 'Find jobs', account: 'Account', how: 'How a referral works', questions: 'Common questions', application: 'Application details' }[route.page]
+    default: return { home: 'Home', jobs: 'Find jobs', how: 'How a referral works', questions: 'Common questions', application: 'Application details' }[route.page]
   }
 }
 
@@ -56,7 +42,6 @@ export default function App() {
   const route = useRoute()
   const address = useAddress()
   const menu = useRef()
-  const { ready } = useData()
 
   useLayoutEffect(() => {
     scrollTo(0, 0)
@@ -66,7 +51,7 @@ export default function App() {
     if (route.hash !== 'activity-mine') setUi({ notice: '' })
     if (route.page === 'admin') setUi({ afterEdit: 'admin-jobs' })
     if (route.page === 'activity') setUi({ afterEdit: 'activity-mine' })
-  }, [route.hash, ready])
+  }, [route.hash])
 
   const openMenu = () => {
     menu.current.showModal()

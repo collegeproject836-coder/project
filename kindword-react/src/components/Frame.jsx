@@ -1,7 +1,6 @@
 import { useEffect, useRef } from 'react'
-import { useAccount } from '../lib/account'
 import { update, useData } from '../lib/data'
-import { myApplications, myJobs } from '../lib/jobs'
+import { myApplications } from '../lib/jobs'
 import { menuPage, toTopIfHere, useRoute } from '../lib/router'
 import { setUi, useUi } from '../lib/ui'
 import { Icon, Logo } from './Icon'
@@ -10,7 +9,6 @@ const here = (yes) => (yes ? 'page' : undefined)
 
 export function Header({ onMenu }) {
   const page = menuPage(useRoute())
-  const { user } = useAccount()
   const link = (to, label, className) => <a href={`#${to}`} className={className} aria-current={here(to === page)}>{label}</a>
   return (
     <header>
@@ -23,7 +21,6 @@ export function Header({ onMenu }) {
       </nav>
       <div className="actions">
         <a href="#activity-saved" aria-label="Saved jobs"><Icon name="bookmark" /><span>Saved jobs</span></a>
-        <a href="#account" id="accountLink" aria-label={user ? 'Your account' : 'Log in'} aria-current={here(page === 'account')}><Icon name="person" /><span>{user ? 'Account' : 'Log in'}</span></a>
         <a href="#refer" className="btn"><span aria-hidden="true" style={{ fontSize: 22 }}>+</span> Post a job</a>
       </div>
       <button id="menuBtn" type="button" aria-label="Open menu" aria-haspopup="dialog" onClick={onMenu}><Icon name="menu" /></button>
@@ -57,7 +54,7 @@ export function Footer() {
         ))}
       </div>
       <div className="fine">
-        <p>Your applications are seen only by the person who posted the job and by Kindword.</p>
+        <p>This is a preview. What you add is saved in this browser. An application is emailed only when you submit or send it.</p>
         <p>© 2026 Kindword</p>
       </div>
     </footer>
@@ -67,10 +64,9 @@ export function Footer() {
 /** The menu that slides in on phones. */
 export function SideMenu({ ref }) {
   const data = useData()
-  const { user } = useAccount()
   const route = useRoute()
   const page = route.kind === 'edit' ? 'activity-mine' : ['job', 'application'].includes(route.page) ? menuPage(route) : route.hash
-  const counts = { activity: myApplications(data).length, 'activity-saved': data.saved.length, 'activity-mine': myJobs(data).length }
+  const counts = { activity: myApplications(data).length, 'activity-saved': data.saved.length, 'activity-mine': data.posts.length }
 
   useEffect(() => {
     const wide = matchMedia('(min-width:761px)')
@@ -97,7 +93,6 @@ export function SideMenu({ ref }) {
         {link('activity', 'plane', 'My requests', 'sent')}
         {link('activity-saved', 'bookmark', 'Saved jobs', 'saved')}
         {link('activity-mine', 'bag', 'My openings', 'mine')}
-        {link('account', 'person', user ? 'Your account' : 'Log in')}
         <h2>Help</h2>
         {link('how', 'route', 'How a referral works')}
         {link('questions', 'question', 'Common questions')}

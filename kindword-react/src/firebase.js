@@ -1,7 +1,5 @@
 import { initializeApp } from '@firebase/app'
 import { getAnalytics, isSupported } from '@firebase/analytics'
-import { browserLocalPersistence, indexedDBLocalPersistence, initializeAuth } from '@firebase/auth'
-import { getFirestore } from '@firebase/firestore'
 
 // These values identify the project. They are not secret: every visitor's browser receives them.
 // Data is protected by the security rules set in the Firebase console.
@@ -15,9 +13,7 @@ const firebaseConfig = {
   measurementId: 'G-W31P4K1TF6',
 }
 
-const app = initializeApp(firebaseConfig)
-export const db = getFirestore(app)
-export const auth = initializeAuth(app, { persistence: [indexedDBLocalPersistence, browserLocalPersistence] })
+export const app = initializeApp(firebaseConfig)
 
 // Visitor statistics. Some browsers block this, and the site must still work there.
 isSupported()
