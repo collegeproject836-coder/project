@@ -1,6 +1,7 @@
-import { createUserWithEmailAndPassword, onAuthStateChanged, sendPasswordResetEmail, signInWithEmailAndPassword, signOut } from '@firebase/auth'
+import { GoogleAuthProvider, createUserWithEmailAndPassword, onAuthStateChanged, sendPasswordResetEmail, signInWithEmailAndPassword, signInWithPopup, signOut } from '@firebase/auth'
 import { doc, getDoc } from '@firebase/firestore'
 import { auth, db } from '../firebase'
+import { IN_APP } from './app'
 import { createStore } from './createStore'
 
 /* user is null when logged out. isAdmin is null while it is being checked. */
@@ -23,6 +24,13 @@ export const ADMIN_EMAIL = import.meta.env.VITE_ADMIN_EMAIL || ''
 
 export const logIn = (email, password) => signInWithEmailAndPassword(auth, email, password)
 export const signUp = (email, password) => createUserWithEmailAndPassword(auth, email, password)
+/** Google does not allow its login page inside an app's web page, so the Android apps do not offer it. */
+export const CAN_USE_GOOGLE = !IN_APP
+export function logInWithGoogle() {
+  const google = new GoogleAuthProvider()
+  google.setCustomParameters({ prompt: 'select_account' })
+  return signInWithPopup(auth, google)
+}
 export const resetPassword = (email) => sendPasswordResetEmail(auth, email)
 
 export async function logOut() {
@@ -49,6 +57,14 @@ export function whyNot(error) {
       return 'Too many tries. Wait a few minutes, then try again.'
     case 'auth/user-disabled':
       return 'This account has been turned off.'
+    case 'auth/popup-closed-by-user':
+    case 'auth/cancelled-popup-request':
+      return '' // they changed their mind
+    case 'auth/popup-blocked':
+      return 'Your browser blocked the Google window. Allow pop-ups for this site, then try again.'
+    case 'auth/operation-not-allowed':
+    case 'auth/unauthorized-domain':
+      return 'Google sign-in is not available here yet. Use your email and password.'
     case 'auth/network-request-failed':
       return 'No connection. Check your internet and try again.'
     default:

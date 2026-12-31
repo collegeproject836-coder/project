@@ -46,3 +46,5 @@
 
 /* Android admin app */
 .adminApp{padding-bottom:24px;min-height:100vh;background:var(--ground)}.adminApp .tools2,.adminApp .before{display:none}.adminApp .appBack{margin:0;padding:18px 20px 0}.adminApp .logo{pointer-events:none}
+/* google sign-in */
+.google{gap:12px;min-height:50px;color:var(--ink)}.or{display:flex;align-items:center;gap:14px;font-size:14px;color:var(--soft)}.or:before,.or:after{content:"";flex:1;border-top:1px solid var(--line)}

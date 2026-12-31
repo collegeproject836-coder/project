@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
-import { logIn, resetPassword, signUp, whyNot } from '../lib/account'
-import { Icon } from './Icon'
+import { CAN_USE_GOOGLE, logIn, logInWithGoogle, resetPassword, signUp, whyNot } from '../lib/account'
+import { GoogleLogo, Icon } from './Icon'
 
 /** Log in, or create an account when `canSignUp` is set. With `email`, it only asks for that person's password. The page changes by itself once it works. */
 export function AuthForm({ title, text, canSignUp, email: fixed, level: Heading = 'h1' }) {
@@ -24,6 +24,14 @@ export function AuthForm({ title, text, canSignUp, email: fixed, level: Heading 
       setBusy(false)
     }
   }
+  const withGoogle = async () => {
+    setMessage('')
+    try {
+      await logInWithGoogle()
+    } catch (error) {
+      setMessage(whyNot(error))
+    }
+  }
   const forgot = async () => {
     const { email } = form.current.elements
     if (!email.reportValidity()) return
@@ -39,6 +47,12 @@ export function AuthForm({ title, text, canSignUp, email: fixed, level: Heading 
     <form className="card login" id="login" ref={form} onSubmit={submit}>
       <Heading>{joining ? 'Create an account' : title}</Heading>
       <p className="soft">{joining ? 'It is free. Use an email you can open.' : text}</p>
+      {canSignUp && CAN_USE_GOOGLE && (
+        <>
+          <button type="button" className="btn line google" id="googleBtn" onClick={withGoogle}><GoogleLogo />Continue with Google</button>
+          <p className="or">or use your email</p>
+        </>
+      )}
       {!fixed && <label>Email<input id="lEmail" name="email" type="email" required maxLength={120} autoComplete="username" /></label>}
       <label htmlFor="lPassword">Password {joining && <span>(at least 8 characters)</span>}</label>
       <div className="secret">

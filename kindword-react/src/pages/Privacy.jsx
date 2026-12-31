@@ -23,7 +23,7 @@ export default function Privacy() {
 
         <h2>What we keep</h2>
         <ul>
-          <li><b>Your account:</b> your email address. Google Firebase handles your password, and we cannot see it.</li>
+          <li><b>Your account:</b> your email address. Google Firebase handles your password, and we cannot see it. If you continue with Google, Google also gives us your name and profile picture address.</li>
           <li><b>When you apply:</b> your name, email, note, skills, résumé, and the progress of your application.</li>
           <li><b>When you post a job:</b> the job details, your name and role, your email, and the hiring team’s email if you add one.</li>
         </ul>

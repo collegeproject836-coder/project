@@ -1,6 +1,7 @@
 import { initializeApp } from '@firebase/app'
-import { browserLocalPersistence, indexedDBLocalPersistence, initializeAuth } from '@firebase/auth'
+import { browserLocalPersistence, browserPopupRedirectResolver, indexedDBLocalPersistence, initializeAuth } from '@firebase/auth'
 import { getFirestore } from '@firebase/firestore'
+import { IN_APP } from './lib/app'
 
 // The values are in .env (see .env.example). They are not secret: every visitor's browser receives them.
 // Data is protected by the security rules in firestore.rules.
@@ -15,4 +16,7 @@ export const app = initializeApp({
   measurementId: env.VITE_FIREBASE_MEASUREMENT_ID,
 })
 export const db = getFirestore(app)
-export const auth = initializeAuth(app, { persistence: [indexedDBLocalPersistence, browserLocalPersistence] })
+export const auth = initializeAuth(app, {
+  persistence: [indexedDBLocalPersistence, browserLocalPersistence],
+  popupRedirectResolver: IN_APP ? undefined : browserPopupRedirectResolver, // opens the Google window
+})
