@@ -6,6 +6,7 @@ rules_version = '2';
 //   jobs/{jobId}                 openings, public unless hidden
 //   jobs/{jobId}/private/contact referrer and hiring team emails, only for signed-in people
 //   applications/{jobId_uid}     one application per person per job
+//   applications/../resume/{n}   the résumé PDF, in pieces of up to 1 MB
 //
 // Rules do not filter lists. A public job list must ask for where('hidden', '==', false),
 // "my requests" for where('uid', '==', myUid), and applicants for where('jobOwner', '==', myUid).
@@ -21,8 +22,10 @@ service cloud.firestore {
     function isMe(uid) {
       return signedIn() && request.auth.uid == uid;
     }
+    // The main admin, by User UID, and anyone added to the admins collection.
     function isAdmin() {
-      return signedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+      return isMe('bvjswmcskzNLNzxldfRn6yK81Rl1')
+        || (signedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
     }
     function text(value, min, max) {
       return value is string && value.size() >= min && value.size() <= max;
@@ -48,7 +51,7 @@ service cloud.firestore {
     // ---------- jobs ----------
 
     function validJob(job) {
-      return job.keys().hasOnly(['title', 'company', 'city', 'field', 'exp', 'lo', 'hi', 'skills', 'about', 'name', 'role', 'slots', 'owner', 'hidden', 'at'])
+      return job.keys().hasOnly(['title', 'company', 'city', 'field', 'exp', 'lo', 'hi', 'skills', 'about', 'name', 'role', 'slots', 'taken', 'owner', 'hidden', 'at'])
         && text(job.title, 1, 80)
         && text(job.company, 1, 60)
         && text(job.city, 1, 40)
@@ -61,6 +64,7 @@ service cloud.firestore {
         && text(job.name, 1, 80)
         && text(job.role, 1, 80)
         && job.slots is int && job.slots >= 1 && job.slots <= 20
+        && job.taken is int && job.taken >= 0 && job.taken <= 10000 // applicants accepted so far
         && job.hidden is bool;
     }
 
@@ -70,6 +74,7 @@ service cloud.firestore {
       allow create: if isMe(request.resource.data.owner)
         && validJob(request.resource.data)
         && request.resource.data.hidden == false
+        && request.resource.data.taken == 0
         && request.resource.data.at == request.time;
 
       // The person who posted it can edit it. Only an admin can hide it or show it again.
@@ -123,6 +128,18 @@ service cloud.firestore {
         && a.get('stopped', 0) in [0, 1, 2, 3, 4];
     }
 
+    // What the applicant's browser remembers about emailing the application.
+    function validMail(mail) {
+      return mail is map
+        && mail.keys().hasOnly(['key', 'mailed', 'mailedTo', 'mailRefused', 'auto', 'mailFail'])
+        && text(mail.get('key', ''), 0, 60)
+        && mail.get('mailed', 0) is number
+        && mail.get('mailedTo', []) is list && mail.get('mailedTo', []).size() <= 2
+        && mail.get('mailRefused', []) is list && mail.get('mailRefused', []).size() <= 2
+        && mail.get('auto', false) is bool
+        && text(mail.get('mailFail', ''), 0, 20);
+    }
+
     match /applications/{id} {
       allow read: if isMe(resource.data.uid) || isMe(resource.data.jobOwner) || isAdmin();
 
@@ -132,13 +149,34 @@ service cloud.firestore {
         && matchesJob(request.resource.data);
 
       // Only the person who posted the job, or an admin, can change the status.
-      // Nobody can change what the applicant wrote.
-      allow update: if (isMe(resource.data.jobOwner) || isAdmin())
-        && changedOnly(['status', 'times', 'stopped'])
-        && validStatus(request.resource.data);
+      // The applicant can only record that it was emailed. Nobody can change what was written.
+      allow update: if (
+          (isMe(resource.data.jobOwner) || isAdmin())
+          && changedOnly(['status', 'times', 'stopped'])
+          && validStatus(request.resource.data)
+        ) || (
+          isMe(resource.data.uid)
+          && changedOnly(['mail'])
+          && validMail(request.resource.data.mail)
+        );
 
       // The applicant can withdraw, and an admin can delete.
       allow delete: if isMe(resource.data.uid) || isAdmin();
+
+      match /resume/{part} {
+        function application() {
+          return get(/databases/$(database)/documents/applications/$(id)).data;
+        }
+        allow read: if isMe(application().uid) || isMe(application().jobOwner) || isAdmin();
+        // Saved together with the application, so it cannot be swapped later.
+        allow create: if part in ['0', '1', '2', '3', '4', '5']
+          && request.resource.data.keys().hasOnly(['data'])
+          && request.resource.data.data is bytes
+          && request.resource.data.data.size() <= 1000000
+          && !exists(/databases/$(database)/documents/applications/$(id))
+          && isMe(getAfter(/databases/$(database)/documents/applications/$(id)).data.uid);
+        allow delete: if isMe(application().uid) || isAdmin();
+      }
     }
 
     // Everything not listed above is blocked.

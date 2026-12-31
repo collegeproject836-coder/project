@@ -1,21 +1,25 @@
 import { initializeApp } from '@firebase/app'
 import { getAnalytics, isSupported } from '@firebase/analytics'
 
-// These values identify the project. They are not secret: every visitor's browser receives them.
-// Data is protected by the security rules set in the Firebase console.
+// The values are in .env (see .env.example). They are not secret: every visitor's browser receives them.
+// Data is protected by the security rules in firestore.rules.
+const env = import.meta.env
 const firebaseConfig = {
-  apiKey: 'AIzaSyA5OBGwDcqeNO5kvEDBh8WNghooeHi2n7w',
-  authDomain: 'college-42b61.firebaseapp.com',
-  projectId: 'college-42b61',
-  storageBucket: 'college-42b61.firebasestorage.app',
-  messagingSenderId: '471384049117',
-  appId: '1:471384049117:web:1d0652749f56ef35f66234',
-  measurementId: 'G-W31P4K1TF6',
+  apiKey: env.VITE_FIREBASE_API_KEY,
+  authDomain: env.VITE_FIREBASE_AUTH_DOMAIN,
+  projectId: env.VITE_FIREBASE_PROJECT_ID,
+  storageBucket: env.VITE_FIREBASE_STORAGE_BUCKET,
+  messagingSenderId: env.VITE_FIREBASE_MESSAGING_SENDER_ID,
+  appId: env.VITE_FIREBASE_APP_ID,
+  measurementId: env.VITE_FIREBASE_MEASUREMENT_ID,
 }
 
-export const app = initializeApp(firebaseConfig)
+if (!firebaseConfig.apiKey) console.warn('Firebase is off: the VITE_FIREBASE_ values are missing from .env')
+
+export const app = firebaseConfig.apiKey ? initializeApp(firebaseConfig) : null
 
 // Visitor statistics. Some browsers block this, and the site must still work there.
-isSupported()
-  .then((supported) => supported && getAnalytics(app))
-  .catch(() => {})
+if (app)
+  isSupported()
+    .then((supported) => supported && getAnalytics(app))
+    .catch(() => {})
