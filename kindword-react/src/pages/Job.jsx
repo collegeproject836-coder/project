@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
+import { AuthForm } from '../components/AuthForm'
 import { Icon } from '../components/Icon'
 import { JobActions, JobDetails } from '../components/JobParts'
-import { addApplication } from '../lib/actions'
-import { getData, useData } from '../lib/data'
+import { addApplication, problemSaving } from '../lib/actions'
+import { useAccount } from '../lib/account'
+import { getData, loadContact, useData } from '../lib/data'
 import { getEmailService, recipients, sendAutomatically, useEmailService } from '../lib/email'
-import { saveResume } from '../lib/files'
 import { findJob, isRejected, myApplication, referralsLeft } from '../lib/jobs'
 import { go } from '../lib/router'
 import { toast } from '../lib/ui'
@@ -23,12 +24,16 @@ function checkFile(input) {
 function ApplyForm({ job }) {
   const form = useRef(), title = useRef(), file = useRef(), busy = useRef(false)
   const [matched, setMatched] = useState(0)
+  const [problem, setProblem] = useState('')
+  const [sending, setSending] = useState(false)
+  const { user } = useAccount()
   const [length, setLength] = useState(typed.note.length)
   const automatic = !!useEmailService()
   const to = recipients(job)
   const people = to.map((r) => (r.kind === 'hr' ? 'the hiring team' : job.name)).join(' and ')
   const total = job.skills.length
 
+  useEffect(() => loadContact(job.id), [job.id])
   useEffect(() => {
     if (typed.file) {
       const files = new DataTransfer()
@@ -48,34 +53,32 @@ function ApplyForm({ job }) {
   const submit = async (e) => {
     e.preventDefault()
     if (busy.current || myApplication(getData(), job.id)) return
-    busy.current = true
     const values = new FormData(form.current)
     const text = (name) => values.get(name).trim()
     const details = { name: text('name'), email: text('email'), cv: text('cv'), note: text('note'), skills: values.getAll('skills') }
-    const id = 'a' + Date.now()
-    const resume = file.current.files[0]
-    let lost = false
-    if (resume)
-      try {
-        await saveResume(id, resume)
-        details.file = resume.name
-      } catch {
-        lost = true
-      }
-    addApplication(job, details, id)
-    Object.assign(typed, { name: details.name, email: details.email, cv: details.cv, note: '', file: null })
-    go('application-' + id)
-
-    if (lost) toast('Application saved, but this browser could not store your résumé file.')
-    else if (!to.length) toast('Application saved in this preview.')
-    else if (getEmailService()) sendAutomatically(id)
-    else toast('Application saved. Now send it by email.')
+    if (!details.name) return setProblem('Enter your name.')
+    if (details.note.length < 40) return setProblem('Write at least 40 characters in your note.')
+    busy.current = true
+    setProblem('')
+    setSending(true)
+    try {
+      const id = await addApplication(job, details, file.current.files[0])
+      Object.assign(typed, { name: details.name, email: details.email, cv: details.cv, note: '', file: null })
+      go('application-' + id)
+      if (to.length && getEmailService()) sendAutomatically(id)
+      else toast(to.length ? 'Application sent. You can also email it.' : 'Application sent.')
+    } catch (error) {
+      setProblem(problemSaving(error))
+      toast(problemSaving(error)) // the form may have been replaced while sending
+      setSending(false)
+      busy.current = false
+    }
   }
 
   return (
     <form className="card" id="askForm" ref={form} onSubmit={submit} onChange={remember}>
       <h2 id="askTitle" ref={title} tabIndex={-1}>Apply for {job.title}</h2>
-      <small id="askWhere">{automatic && to.length ? 'Your application is saved in this browser and emailed.' : 'Your application stays in this browser.'}</small>
+      <small id="askWhere">{job.name} and the Kindword admin can see your application.</small>
       <fieldset>
         <legend>Which of these skills do you have?</legend>
         <div className="chips" id="skillBox">
@@ -88,7 +91,7 @@ function ApplyForm({ job }) {
           : 'The employee will see which ones you tick.'}
       </p>
       <label>Full name<input id="aName" name="name" defaultValue={typed.name} required maxLength={80} autoComplete="name" /></label>
-      <label>Email<input id="aEmail" name="email" defaultValue={typed.email} type="email" required maxLength={120} autoComplete="email" /></label>
+      <label>Email<input id="aEmail" name="email" defaultValue={typed.email || user.email} type="email" pattern="[^@\s]+@[^@\s]+\.[^@\s]+" required maxLength={120} autoComplete="email" /></label>
       <label>Résumé PDF <span>(optional, up to 5 MB)</span><input id="aFile" ref={file} type="file" accept="application/pdf,.pdf" onChange={(e) => checkFile(e.target)} /></label>
       <label>Or a résumé link <span>(optional)</span><input id="aCv" name="cv" defaultValue={typed.cv} type="url" pattern="https://.*" title="Start the link with https://" placeholder="https://" maxLength={300} /></label>
       <label>Your note<textarea id="aNote" name="note" defaultValue={typed.note} required minLength={40} maxLength={800} placeholder="Why this job, and one result you are proud of" /></label>
@@ -99,7 +102,8 @@ function ApplyForm({ job }) {
           <span>{automatic ? `When you submit, your details and résumé are emailed to ${people}.` : 'After you submit, you can email it from your own email.'}</span>
         </p>
       )}
-      <div className="row"><button className="btn">Submit application</button><a className="btn line" id="askCancel" href={`#job-${job.id}`}>Cancel</a></div>
+      <p className="tag" id="askErr" role="alert" hidden={!problem}>{problem}</p>
+      <div className="row"><button className="btn" aria-disabled={sending}>{sending ? 'Sending...' : 'Submit application'}</button><a className="btn line" id="askCancel" href={`#job-${job.id}`}>Cancel</a></div>
     </form>
   )
 }
@@ -107,40 +111,42 @@ function ApplyForm({ job }) {
 function NextStep({ job }) {
   const data = useData()
   const mine = myApplication(data, job.id)
-  const [title, text] = mine
+  const [title, text] = job.mine
+    ? ['This is your opening', 'See who applied, or edit it, in My openings.']
+    : mine
     ? ['You applied for this job', 'You can follow its progress, or withdraw it from your activity.']
     : job.hidden
       ? ['This opening is paused', 'It is not taking applications right now.']
       : isRejected(data, job.id)
         ? ['You rejected this job', 'Restore it if you want to apply.']
-        : referralsLeft(data, job)
+        : referralsLeft(job)
           ? ['Interested in this job?', 'Apply to fill in your details, or reject it to hide it from your list.']
           : ['No referrals left', 'This opening is not taking more applications.']
   return (
     <div id="asked" className="card">
       <h2>{title}</h2>
       <p>{text}</p>
-      {mine ? <a className="btn" href={`#application-${mine.id}`}>View application</a> : <JobActions job={job} onReject={() => go('jobs')} />}
-      <p className="soft owner">Did you post this job? <a href="#activity-mine">See who applied</a></p>
+      {mine && !job.mine ? <a className="btn" href={`#application-${mine.id}`}>View application</a> : <JobActions job={job} onReject={() => go('jobs')} />}
     </div>
   )
 }
 
 export default function Job({ id, applying }) {
   const data = useData()
+  const { user } = useAccount()
   const job = findJob(data, id)
   useEffect(() => {
     if (!job) go('jobs')
   }, [job])
   if (!job) return null
 
-  const canApply = applying && !myApplication(data, id) && !job.hidden && !isRejected(data, id) && referralsLeft(data, job) > 0
+  const canApply = applying && !job.mine && !myApplication(data, id) && !job.hidden && !isRejected(data, id) && referralsLeft(job) > 0
   return (
     <section className="band" data-view="job">
       <p style={{ marginBottom: 22 }}><a href="#jobs">Back to all jobs</a></p>
       <div className="detail">
         <div id="jobInfo" className="jd"><JobDetails job={job} heading="h1" /></div>
-        <div>{canApply ? <ApplyForm job={job} /> : <NextStep job={job} />}</div>
+        <div>{canApply && !user ? <AuthForm title="Log in to apply" text="Then you can fill in the form and follow your application." canSignUp level="h2" /> : canApply ? <ApplyForm job={job} /> : <NextStep job={job} />}</div>
       </div>
     </section>
   )

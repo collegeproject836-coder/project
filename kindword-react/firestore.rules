@@ -2,7 +2,7 @@ rules_version = '2';
 
 // Kindword: who can read and change what.
 //
-//   admins/{uid}                 people who can use the admin page (added by hand in the Firebase console)
+//   admins/{uid}                 more admins, if you want them (added by hand in the Firebase console)
 //   jobs/{jobId}                 openings, public unless hidden
 //   jobs/{jobId}/private/contact referrer and hiring team emails, only for signed-in people
 //   applications/{jobId_uid}     one application per person per job
@@ -22,8 +22,10 @@ service cloud.firestore {
     function isMe(uid) {
       return signedIn() && request.auth.uid == uid;
     }
+    // The main admin, by User UID, and anyone added to the admins collection.
     function isAdmin() {
-      return signedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+      return isMe('KiV96HUd81Roo7WCMwgBmn0LkH93')
+        || (signedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
     }
     function text(value, min, max) {
       return value is string && value.size() >= min && value.size() <= max;
@@ -41,7 +43,8 @@ service cloud.firestore {
     // ---------- admins ----------
 
     match /admins/{uid} {
-      allow get: if isMe(uid);
+      // The website reads this to find out whether someone is an admin.
+      allow get: if isAdmin();
       // Nobody can make themselves an admin from the website.
       allow list, write: if false;
     }

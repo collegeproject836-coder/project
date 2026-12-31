@@ -4,13 +4,14 @@ import { Icon } from '../components/Icon'
 import { Mark, StatusBadge } from '../components/Small'
 import { useData } from '../lib/data'
 import { canEmail } from '../lib/email'
-import { openResume } from '../lib/files'
+import { openResume } from '../lib/resume'
 import { date, dateTime, experience, isHttps, mailto } from '../lib/format'
 import { findJob, jobOf } from '../lib/jobs'
 import { go } from '../lib/router'
 
 /** The steps of the progress list: [state, title, text]. */
-function progress(a, who) {
+function progress(a, name) {
+  const who = name[0].toUpperCase() + name.slice(1)
   const { status: n, times = {} } = a
   const reached = n < 0 ? a.stopped || 0 : n
   const steps = [['ok', 'Application submitted', dateTime(a.at)]]

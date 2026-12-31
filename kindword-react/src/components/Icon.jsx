@@ -22,6 +22,7 @@ const PATHS = {
   mail: <><rect x="2.5" y="5" width="19" height="14" rx="2" /><path d="M3 7l9 6 9-6" /></>,
   menu: <path d="M3.5 6h17M3.5 12h17M3.5 18h17" />,
   people: <><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20q0-6 6.5-6t6.5 6M16 4.8a3.5 3.5 0 0 1 0 6.5M17.5 14.3q4 .7 4 5.7" /></>,
+  person: <><circle cx="12" cy="8" r="4" /><path d="M4 21q0-7 8-7t8 7" /></>,
   pin: <><path d="M20 10q0 5-8 12Q4 15 4 10a8 8 0 1 1 16 0z" /><circle cx="12" cy="10" r="2.8" /></>,
   plane: <path d="M22 2L9 15M22 2l-7 20-6-7-7-6z" />,
   plus: <path d="M12 5v14M5 12h14" />,
