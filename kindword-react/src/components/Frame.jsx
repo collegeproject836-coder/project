@@ -65,7 +65,7 @@ export function Footer() {
 export function SideMenu({ ref }) {
   const data = useData()
   const route = useRoute()
-  const page = route.kind === 'edit' ? 'activity-mine' : ['job', 'application', 'admin'].includes(route.page) ? menuPage(route) : route.hash
+  const page = route.kind === 'edit' ? 'activity-mine' : ['job', 'application'].includes(route.page) ? menuPage(route) : route.hash
   const counts = { activity: myApplications(data).length, 'activity-saved': data.saved.length, 'activity-mine': data.posts.length }
 
   useEffect(() => {
@@ -96,8 +96,6 @@ export function SideMenu({ ref }) {
         <h2>Help</h2>
         {link('how', 'route', 'How a referral works')}
         {link('questions', 'question', 'Common questions')}
-        <h2>Manage</h2>
-        {link('admin', 'chart', 'Admin')}
       </nav>
     </dialog>
   )
