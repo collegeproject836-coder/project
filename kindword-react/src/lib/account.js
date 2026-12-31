@@ -1,0 +1,54 @@
+import { createUserWithEmailAndPassword, onAuthStateChanged, sendPasswordResetEmail, signInWithEmailAndPassword, signOut } from '@firebase/auth'
+import { doc, getDoc } from '@firebase/firestore'
+import { auth, db } from '../firebase'
+import { createStore } from './createStore'
+
+/* user is null when logged out. isAdmin is null while it is being checked. */
+const store = createStore({ ready: false, user: null, isAdmin: null })
+export const useAccount = store.use
+export const getAccount = store.get
+export const onAccount = store.subscribe
+
+onAuthStateChanged(auth, async (user) => {
+  if (!user) return store.set({ ready: true, user: null, isAdmin: false })
+  const person = { uid: user.uid, email: user.email }
+  store.set({ ready: true, user: person, isAdmin: null })
+  // Admins are listed in the "admins" collection, which only the Firebase console can change.
+  const isAdmin = await getDoc(doc(db, 'admins', user.uid)).then((d) => d.exists()).catch(() => false)
+  if (store.get().user === person) store.set({ ready: true, user: person, isAdmin })
+})
+
+export const logIn = (email, password) => signInWithEmailAndPassword(auth, email, password)
+export const signUp = (email, password) => createUserWithEmailAndPassword(auth, email, password)
+export const resetPassword = (email) => sendPasswordResetEmail(auth, email)
+
+export async function logOut() {
+  await signOut(auth)
+  // A fresh start, so nothing this person typed or saw stays on a shared computer.
+  location.hash = 'home'
+  location.reload()
+}
+
+export function whyNot(error) {
+  switch (error?.code) {
+    case 'auth/invalid-credential':
+    case 'auth/user-not-found':
+    case 'auth/wrong-password':
+      return 'That email or password is not right.'
+    case 'auth/email-already-in-use':
+      return 'This email already has an account. Log in instead.'
+    case 'auth/weak-password':
+    case 'auth/password-does-not-meet-requirements':
+      return 'Choose a longer password, with at least 8 characters.'
+    case 'auth/invalid-email':
+      return 'Check the email address.'
+    case 'auth/too-many-requests':
+      return 'Too many tries. Wait a few minutes, then try again.'
+    case 'auth/user-disabled':
+      return 'This account has been turned off.'
+    case 'auth/network-request-failed':
+      return 'No connection. Check your internet and try again.'
+    default:
+      return 'Something went wrong. Please try again.'
+  }
+}

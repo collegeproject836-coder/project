@@ -1,94 +1,141 @@
-import { getData, nextRef, update } from './data'
+import { collection, doc, serverTimestamp, updateDoc, writeBatch } from '@firebase/firestore'
+import { db } from '../firebase'
+import { getAccount } from './account'
+import { acceptedFor, getData, setContact, update } from './data'
 import { pay } from './format'
-import { findJob, isRejected } from './jobs'
+import { findJob } from './jobs'
+import { addResume, removeResume } from './resume'
 import { mark, toast } from './ui'
+
+const jobRef = (id) => doc(db, 'jobs', id)
+const contactRef = (id) => doc(db, 'jobs', id, 'private', 'contact')
+const applicationRef = (id) => doc(db, 'applications', id)
+
+/* ---------- saving to the database ---------- */
+
+export const problemSaving = (error) =>
+  error?.code === 'permission-denied'
+    ? 'This change was not allowed. Refresh the page and try again.'
+    : 'Could not save. Check your internet connection and try again.'
+
+/** Firestore waits quietly when there is no connection, so give up waiting after a while. */
+const inTime = (promise) => Promise.race([promise, new Promise((_, reject) => setTimeout(() => reject(new Error('slow')), 20000))])
+
+async function attempt(promise, message) {
+  try {
+    await inTime(promise)
+    if (message) toast(message)
+    return true
+  } catch (error) {
+    toast(problemSaving(error))
+    return false
+  }
+}
+
+/* ---------- saved and rejected jobs, kept in this browser ---------- */
 
 const putBack = (list, index, item) => {
   if (index >= 0 && !list.includes(item)) list.splice(index, 0, item)
 }
+const without = (list, id) => list.filter((x) => x !== id)
 
 export function toggleSaved(id, canUndo) {
   const index = getData().saved.indexOf(id)
-  update((d) => (index < 0 ? d.saved.unshift(id) : d.saved.splice(index, 1)))
+  update((d) => (index < 0 ? d.saved.unshift(id) : (d.saved = without(d.saved, id))))
   if (index < 0) toast('Job saved')
-  else toast('Removed from saved jobs', canUndo && ((d) => findJob(d, id) && putBack(d.saved, index, id)))
+  else toast('Removed from saved jobs', canUndo && ((d) => putBack(d.saved, index, id)))
 }
 
 export function rejectJob(id) {
   const index = getData().saved.indexOf(id)
   update((d) => {
-    if (!isRejected(d, id)) d.rejected.push(id)
-    if (index >= 0) d.saved.splice(index, 1)
+    if (!d.rejected.includes(id)) d.rejected.push(id)
+    d.saved = without(d.saved, id)
   })
   toast('Job rejected.', (d) => {
-    d.rejected = d.rejected.filter((x) => x !== id)
+    d.rejected = without(d.rejected, id)
     putBack(d.saved, index, id)
   })
 }
 
 export function restoreJob(id) {
-  update((d) => (d.rejected = d.rejected.filter((x) => x !== id)))
+  update((d) => (d.rejected = without(d.rejected, id)))
   toast('Job restored.')
 }
 
+/* ---------- jobs ---------- */
+
+export const newJobId = () => doc(collection(db, 'jobs')).id
+
+/** Saves a new opening or changes an existing one. Throws when it could not be saved. */
+export async function saveJob(id, { email, hr, ...job }, isNew) {
+  const batch = writeBatch(db)
+  if (isNew) batch.set(jobRef(id), { ...job, owner: getAccount().user.uid, hidden: false, taken: 0, at: serverTimestamp() })
+  else batch.update(jobRef(id), job)
+  batch.set(contactRef(id), { email, hr })
+  await inTime(batch.commit())
+  setContact(id, { email, hr })
+}
+
 export function removeJob(id, message) {
-  const { posts, saved } = getData()
-  const index = posts.findIndex((p) => p.id === id)
-  const savedIndex = saved.indexOf(id)
-  const job = posts[index]
-  update((d) => {
-    d.posts.splice(index, 1)
-    if (savedIndex >= 0) d.saved.splice(savedIndex, 1)
-  })
-  toast(message, (d) => {
-    d.posts.splice(index, 0, job)
-    putBack(d.saved, savedIndex, id)
-  })
+  if (!confirm(`Remove “${findJob(getData(), id).title}”? This cannot be undone.`)) return
+  const batch = writeBatch(db)
+  batch.delete(contactRef(id))
+  batch.delete(jobRef(id))
+  attempt(batch.commit(), message)
 }
 
 export function toggleHidden(id) {
-  update((d) => {
-    const job = findJob(d, id)
-    job.hidden = !job.hidden
+  const hidden = !findJob(getData(), id).hidden
+  attempt(updateDoc(jobRef(id), { hidden }), hidden ? 'Job hidden from job seekers.' : 'Job is live again.')
+}
+
+/* ---------- applications ---------- */
+
+/** Sends an application, with its résumé. Throws when it could not be saved. */
+export async function addApplication(job, details, file) {
+  const { uid } = getAccount().user
+  const id = `${job.id}_${uid}`
+  const batch = writeBatch(db)
+  batch.set(applicationRef(id), {
+    ...details,
+    uid,
+    jobId: job.id,
+    jobOwner: job.owner,
+    title: job.title,
+    company: job.company,
+    file: file ? file.name.slice(-200) : '',
+    status: 0,
+    at: serverTimestamp(),
   })
-  toast(findJob(getData(), id).hidden ? 'Job hidden from job seekers.' : 'Job is live again.')
+  if (file) await addResume(batch, id, file)
+  await inTime(batch.commit())
+  return id
 }
 
-/** Saves a new opening, or changes one when `id` is given. */
-export function saveJob(job, id) {
-  update((d) => {
-    if (!id) return d.posts.unshift({ ...job, id: 'p' + Date.now(), at: Date.now() })
-    Object.assign(findJob(d, id), job)
-    d.asks.filter((a) => a.job === id).forEach((a) => (a.skills = a.skills.filter((s) => job.skills.includes(s))))
-  })
-}
-
-export function addApplication(job, details, id) {
-  const { title, company, name, city, exp, role, email } = job
-  update((d) =>
-    d.asks.unshift({ id, ref: nextRef(d), me: true, job: job.id, copy: { title, company, name, city, exp, role, email }, ...details, status: 0, at: Date.now() }),
-  )
-}
-
-export function removeApplication(id, message) {
-  const index = getData().asks.findIndex((a) => a.id === id)
-  const application = getData().asks[index]
-  update((d) => d.asks.splice(index, 1))
-  toast(message, (d) => d.asks.splice(index, 0, application))
+export function removeApplication(id, message, question) {
+  if (!confirm(question)) return
+  const batch = writeBatch(db)
+  if (getData().asks.find((a) => a.id === id).file) removeResume(batch, id)
+  batch.delete(applicationRef(id))
+  attempt(batch.commit(), message)
 }
 
 /** Moves an application to another status and remembers when each status was reached. */
-export function setStatus(id, status) {
-  update((d) => {
-    const a = d.asks.find((x) => x.id === id)
-    if (a.status === status) return
-    const times = { ...a.times }
-    if (status < 0) a.stopped = Math.max(0, a.status)
-    else for (const k in times) if (+k < 0 || +k >= status) delete times[k]
-    times[status] = Date.now()
-    a.times = times
-    a.status = status
-  })
+export function setStatus(id, status, message) {
+  const { asks, posts } = getData()
+  const a = asks.find((x) => x.id === id)
+  if (a.status === status) return
+  const times = { ...a.times }
+  if (status >= 0) for (const k in times) if (+k < 0 || +k >= status) delete times[k]
+  times[status] = Date.now()
+
+  const batch = writeBatch(db)
+  batch.update(applicationRef(id), { status, times, stopped: status < 0 ? Math.max(0, a.status) : a.stopped || 0 })
+  const job = findJob({ posts }, a.job)
+  const taken = acceptedFor(asks.map((x) => (x === a ? { ...x, status } : x)), a.job)
+  if (job && job.taken !== taken) batch.update(jobRef(job.id), { taken })
+  attempt(batch.commit(), message)
 }
 
 /** Accept, decline or move an applicant from My openings. */
@@ -96,6 +143,15 @@ export function decideApplicant(id, status) {
   setStatus(id, status)
   mark('opened', id, true)
 }
+
+/** Remembers whether an application was emailed. Values that are undefined are removed. */
+export function saveMail(id, changes) {
+  const a = getData().asks.find((x) => x.id === id)
+  const mail = Object.fromEntries(Object.entries({ ...a?.mail, ...changes }).filter(([, v]) => v !== undefined))
+  return updateDoc(applicationRef(id), { mail })
+}
+
+/* ---------- sharing ---------- */
 
 export async function shareJob(job) {
   const text = `${job.title} at ${job.company}, ${job.city}. ${pay(job)}`

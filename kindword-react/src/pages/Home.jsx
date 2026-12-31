@@ -60,7 +60,7 @@ export default function Home() {
             <div className="sums" id="homeSums">
               <Figure icon="bag" label="Open jobs" value={live.length} />
               <Figure icon="building" label="Companies" value={new Set(live.map((j) => j.company.trim().toLowerCase())).size} />
-              <Figure icon="people" label="Referrals" value={live.reduce((n, j) => n + referralsLeft(data, j), 0)} />
+              <Figure icon="people" label="Referrals" value={live.reduce((n, j) => n + referralsLeft(j), 0)} />
             </div>
             <div className="head">
               <h2>Latest openings</h2>

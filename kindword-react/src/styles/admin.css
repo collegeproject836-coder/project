@@ -34,9 +34,12 @@
 @media(min-width:901px) and (max-width:1400px){.sheet .apps td select{font-size:13px}}
 
 /* login */
-#adminLogin{max-width:420px;margin:clamp(16px,6vh,64px) auto}#adminLogin h1{margin:0 0 8px;font-size:28px}#adminLogin .btn{width:100%}#adminLogin .tag:empty{display:none}
+.login{max-width:440px;margin:clamp(12px,5vh,56px) auto}.detail .login{margin-top:0}.login h1,.login h2{margin:0 0 8px;font-size:28px}.login .btn{width:100%}.login .note4{margin:0;font-weight:600;color:var(--bad)}.login .note4:empty{display:none}.login .more4{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 18px}.login b{overflow-wrap:anywhere}
+.loading{min-height:46vh;display:grid;place-content:center;text-align:center;color:var(--soft)}.loading h1{color:var(--ink)}
+.btn[aria-disabled=true]{opacity:.65}
 #admNav button{flex:none;min-height:46px;padding:0 12px;border:0;border-radius:10px;background:none;color:var(--ink);font:inherit;font-size:15px;font-weight:550;text-align:left;cursor:pointer}#admNav button:hover{background:#e9eef8}
 @media(max-width:760px){#admNav button{padding:0 10px;font-size:14px}}
 .secret{position:relative;margin:-11px 0 4px}.secret input{width:100%;margin:0;padding-right:52px}.secret input::-ms-reveal{display:none}
 .secret button{position:absolute;right:2px;top:50%;translate:0 -50%;display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:10px;background:none;color:var(--soft);cursor:pointer}.secret button:hover{color:var(--blue)}
-#adminLogin label[for]{margin-bottom:0}
+/* header between phone and wide screens: Saved and Account show as icons, so everything stays on one line */
+@media(min-width:761px) and (max-width:1180px){.actions{gap:10px}.actions a:not(.btn){min-width:44px;min-height:44px;justify-content:center}.actions a:not(.btn) span{display:none}}

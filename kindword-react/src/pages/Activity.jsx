@@ -2,11 +2,11 @@ import { useEffect } from 'react'
 import { Icon } from '../components/Icon'
 import { JobCard } from '../components/JobParts'
 import { Figure, Mark, Skills, StatusBadge } from '../components/Small'
-import { decideApplicant, removeApplication, removeJob, setStatus } from '../lib/actions'
+import { decideApplicant, removeApplication, removeJob } from '../lib/actions'
 import { useData } from '../lib/data'
-import { openResume } from '../lib/files'
+import { openResume } from '../lib/resume'
 import { ago, isHttps, mailto, pay } from '../lib/format'
-import { STAGES, STATUSES, applicationsFor, findJob, jobOf, lastWeek, liveJobs, myApplications, referralsLeft } from '../lib/jobs'
+import { STAGES, applicationsFor, findJob, jobOf, lastWeek, liveJobs, myApplications, myJobs, referralsLeft } from '../lib/jobs'
 import { go } from '../lib/router'
 import { afterRender, mark, setUi, useUi } from '../lib/ui'
 
@@ -63,12 +63,13 @@ function Empty({ tab, title, text, to, action }) {
 function Request({ application: a }) {
   const job = jobOf(useData(), a)
   const reached = a.status < 0 ? a.stopped || 0 : a.status
+  const who = job.name[0].toUpperCase() + job.name.slice(1)
   const note =
     a.status < 0
       ? 'This request is closed.'
       : [
           `Waiting for ${job.name} to reply.`,
-          `${job.name} accepted and will refer you next.`,
+          `${who} accepted and will refer you next.`,
           'The hiring team is reviewing your application.',
           'You have reached the interview stage.',
           'You have an offer.',
@@ -84,13 +85,7 @@ function Request({ application: a }) {
       <div className={`bars${a.status < 0 ? ' no' : ''}`} aria-hidden="true">{STAGES.map((s, i) => <i key={s} className={i <= reached ? 'on' : undefined} />)}</div>
       <div className="rfoot">
         <p>{note}</p>
-        <label htmlFor={`st-${a.id}`}>
-          Status:{' '}
-          <select id={`st-${a.id}`} value={a.status} onChange={(e) => setStatus(a.id, +e.target.value)}>
-            {STATUSES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-          </select>
-        </label>
-        <button className="quiet del" data-drop={a.id} aria-label={`Withdraw from ${job.title}`} onClick={() => removeApplication(a.id, 'Request withdrawn.')}>Withdraw</button>
+        <button className="quiet del" data-drop={a.id} aria-label={`Withdraw from ${job.title}`} onClick={() => removeApplication(a.id, 'Request withdrawn.', `Withdraw from “${job.title}”? This cannot be undone.`)}>Withdraw</button>
       </div>
     </article>
   )
@@ -102,7 +97,7 @@ const APPLICANT_STATUS = ['New', 'Accepted', 'Referred', 'Interview', 'Offer']
 
 function Applicant({ application: a, job }) {
   const opened = !!useUi().opened[a.id]
-  const left = referralsLeft(useData(), job)
+  const left = referralsLeft(job)
   const set = (e, status) => {
     const summary = e.currentTarget.closest('details').querySelector('summary')
     decideApplicant(a.id, status)
@@ -210,19 +205,20 @@ function useMenuClosing() {
 function Openings() {
   const data = useData()
   useMenuClosing()
-  if (!data.posts.length) return <Empty tab="mine" title="No openings posted yet" text="Post a job to manage it here." to="refer" action="Post a job" />
-  const received = data.asks.filter((a) => findJob(data, a.job))
+  const jobs = myJobs(data)
+  if (!jobs.length) return <Empty tab="mine" title="No openings posted yet" text="Post a job to manage it here." to="refer" action="Post a job" />
+  const received = data.asks.filter((a) => findJob(data, a.job)?.mine)
   return (
     <>
       <div className="sums">
-        <Figure icon="bag" label="Active jobs" value={liveJobs(data).length} />
+        <Figure icon="bag" label="Active jobs" value={liveJobs({ posts: jobs }).length} />
         <Figure icon="people" label="Applications" value={received.length} />
         <Figure icon="trend" label="Referred" value={received.filter((a) => a.status >= 2).length} />
       </div>
       <div className="opens">
         <table>
           <thead><tr><th>Opening</th><th>Status</th><th>Applications</th><th>Referred</th><th><span className="srOnly">Actions</span></th></tr></thead>
-          {data.posts.map((job) => <Opening key={job.id} job={job} />)}
+          {jobs.map((job) => <Opening key={job.id} job={job} />)}
         </table>
       </div>
     </>
@@ -238,7 +234,7 @@ export default function Activity({ tab }) {
   const { notice } = useUi()
   const requests = myApplications(data)
   const saved = data.saved.map((id) => findJob(data, id)).filter(Boolean)
-  const tabs = [['sent', 'activity', 'plane', requests.length], ['saved', 'activity-saved', 'bookmark', saved.length], ['mine', 'activity-mine', 'bag', data.posts.length]]
+  const tabs = [['sent', 'activity', 'plane', requests.length], ['saved', 'activity-saved', 'bookmark', saved.length], ['mine', 'activity-mine', 'bag', myJobs(data).length]]
 
   return (
     <section data-view="activity">
