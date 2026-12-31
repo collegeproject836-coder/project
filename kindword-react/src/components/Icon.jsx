@@ -1,4 +1,5 @@
 const PATHS = {
+  arrowDown: <path d="M12 4v16M5 13l7 7 7-7" />,
   arrowLeft: <path d="M21 12H4M11 5l-7 7 7 7" />,
   bag: <><rect x="2" y="7" width="20" height="14" rx="2" /><path d="M8 7V4h8v3M2 12q10 4 20 0" /></>,
   bookmark: <path d="M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16l-7-5z" />,

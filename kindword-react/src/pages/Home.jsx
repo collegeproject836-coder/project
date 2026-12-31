@@ -1,10 +1,13 @@
+import { useEffect, useRef } from 'react'
 import hero from '../assets/hero.webp'
 import { Icon } from '../components/Icon'
 import { JobCard } from '../components/JobParts'
+import { LastCall } from '../components/LastCall'
 import { Figure, Options } from '../components/Small'
 import { useData } from '../lib/data'
 import { FIELDS, citiesOf, liveJobs, newestFirst, openJobs, referralsLeft } from '../lib/jobs'
 import { go } from '../lib/router'
+import { riseOnScroll } from '../lib/scrollEffects'
 import { NO_FILTERS, setUi, useUi } from '../lib/ui'
 import HowItWorks from './HowItWorks'
 import Questions from './Questions'
@@ -21,6 +24,9 @@ const CATEGORIES = [
   ['Operations', FIELDS[6]],
 ]
 
+/* What rises into place while scrolling */
+const RISING = '.openings .head, .fields, .none, .cards .job, .intro, .faq .ask, .chat details, .words > *'
+
 export default function Home() {
   const data = useData()
   const ui = useUi()
@@ -30,6 +36,14 @@ export default function Home() {
   const category = hasField(ui.category) ? ui.category : ''
   const latest = open.filter((j) => !category || j.field === category).sort(newestFirst).slice(0, 6)
 
+  const noJobs = data.ready && !open.length
+  const top = useRef()
+  useEffect(() => riseOnScroll(RISING), [open.length > 0, noJobs])
+
+  const scrollDown = () => {
+    const next = open.length ? top.current.querySelector('.head') : document.querySelector('.how')
+    next.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+  }
   const search = (e) => {
     e.preventDefault()
     const form = new FormData(e.currentTarget)
@@ -38,7 +52,7 @@ export default function Home() {
   }
   return (
     <>
-      <div data-view="home">
+      <div data-view="home" ref={top}>
         <section className="band hero">
           <div>
             <h1>Your next job,<br />with a <em>referral.</em></h1>
@@ -52,6 +66,7 @@ export default function Home() {
               </label>
               <button className="btn">Search</button>
             </form>
+            <button type="button" className="cue" onClick={scrollDown}><i><Icon name="arrowDown" /></i>{open.length ? 'See the latest openings' : 'See how it works'}</button>
           </div>
           <img className="art" src={hero} alt="Two professionals discussing a job opportunity" />
         </section>
@@ -74,9 +89,21 @@ export default function Home() {
             <div className="list cards" id="latest">{latest.map((job) => <JobCard key={job.id} job={job} />)}</div>
           </section>
         )}
+        {noJobs && (
+          <section className="band openings">
+            <div className="none">
+              <div>
+                <h2>No openings right now</h2>
+                <p>Is your company hiring? Post the job, and people who fit can ask you for a referral.</p>
+              </div>
+              <a className="btn" href="#refer">Post a job</a>
+            </div>
+          </section>
+        )}
       </div>
       <HowItWorks level={2} />
       <Questions level={2} />
+      <LastCall />
     </>
   )
 }

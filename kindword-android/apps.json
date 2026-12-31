@@ -2,8 +2,8 @@
   "site": {
     "id": "com.kindword.app",
     "name": "Kindword",
-    "version": "1.1",
-    "code": 2,
+    "version": "1.2",
+    "code": 3,
     "mode": "app",
     "file": "Kindword.apk"
   },
