@@ -1,0 +1,50 @@
+/* home, in the same style as find jobs and my openings */
+.btn:hover{background:#082f9e}.btn.line:hover{background:none}
+[data-view=home]{--ink:#0a1230;--soft:#4b5675;color:var(--ink)}
+.hero{background:#eef4ff}.hero>div{width:47%;padding-block:clamp(36px,4vw,56px)}
+.hero h1{font-size:clamp(38px,4.3vw,60px);font-weight:800;line-height:1.06;letter-spacing:-.02em}.hero em{font:inherit;letter-spacing:inherit;color:var(--blue)}
+.hero p{margin:16px 0 24px;font-size:17px;color:#28324f}
+.hero .find{padding:6px 6px 6px 16px;border:1px solid #c9d3e6;border-radius:12px;box-shadow:none}.hero .find:focus-within{border-color:var(--blue);box-shadow:0 0 0 3px #0a3cc922}.hero .find input{outline:0}.hero .find .btn{min-height:46px;border-radius:9px;padding-inline:22px}
+[data-view=home] .openings{padding-block:32px 24px}[data-view=home] .openings .head{margin:30px 0 14px}[data-view=home] .head h2,.intro h2,.faq .ask h2{font-size:clamp(25px,2.4vw,32px)}
+[data-view=home] .sums{margin:0}
+.fields button{padding:8px 16px;border-color:var(--line);color:var(--ink)}.fields{margin-bottom:16px}
+.list.cards,#act.cards{gap:16px}
+.cards .job{gap:14px;padding:18px;border-radius:12px;box-shadow:none}.cards .job:hover{transform:none;box-shadow:none;border-color:#abc1ff}
+.cards .job .top .mark{width:44px;height:44px;border-radius:9px;font-size:16px}.cards .job h3{font-size:17px;line-height:1.3}.cards .job .top p{font-size:14px}
+.cards .job .meta{gap:6px 14px}.cards .job .meta small{margin-left:auto;font-size:13px;color:var(--soft)}
+.cards .job .skills span{padding:4px 11px;border-radius:20px;background:#dfe9fd;color:#0a1f5c}
+.cards .job .by{padding-top:14px}.cards .job .by small{color:var(--blue);font-weight:600}.cards .job .decide .btn{border-width:1px;min-height:44px}
+.how{--staff:#f4f6fb;--seek:#e8f0fe;--sun:#0a1f5c;padding-block:clamp(36px,4vw,56px)}.how .staff .num{color:#fff}.intro{margin-bottom:24px}.intro p,.faq .ask p{margin-top:8px;font-size:16px}
+.route:before,.route:after{border-radius:16px}.route:before{border:1px solid var(--line)}.pass{border-radius:12px;border-color:var(--line);box-shadow:none}.go .staff{background:#0a1f5c}.pass .skills span{border-radius:20px;padding:4px 11px}
+.faq{background:#fff;border-top:1px solid var(--line);padding-block:clamp(36px,4vw,56px) 72px}.faq .ask{border:0}
+.chat{gap:0;border:1px solid var(--line);border-radius:12px;overflow:hidden}.chat .pic,.chat .a>svg{display:none}.chat details+details{border-top:1px solid var(--line)}.chat summary{border-radius:0}.chat summary:focus-visible{outline-offset:-3px}
+.chat .q{min-height:60px;padding:14px 20px;border:0;border-radius:0;font-size:17px;letter-spacing:-.02em}.chat summary:hover .q{background:#f4f7fe}
+.chat .a{display:block;margin:0;padding:0 20px 20px}.chat .a p{max-width:68ch;margin:0;padding:0;border:0;border-radius:0;background:none;color:#28324f}.chat .a p:before,.chat .a p:after{display:none}
+@media(max-width:760px){.hero>div{width:100%;padding:26px 0 0}.hero h1{font-size:clamp(33px,9.6vw,46px)}.hero p{margin:12px 0 18px;font-size:16px}.art{margin-top:18px}[data-view=home] .openings{padding-top:20px}}
+.full{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 20px;padding:16px 18px;border-radius:12px;background:#f4f7fd}.full .wide{grid-column:1/-1}.full dt{font-size:13px;color:var(--soft);margin-bottom:3px}.full dd{overflow-wrap:anywhere}.full .say2{max-width:72ch;white-space:pre-wrap}.full .quiet{min-height:28px;margin-left:-8px;text-align:left}
+@media(max-width:900px){.full{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:4px;padding:14px}}@media(max-width:420px){.full{grid-template-columns:minmax(0,1fr)}}
+/* how it works and questions pages, and the links to them on home */
+[data-view=how],[data-view=questions]{--ink:#0a1230;--soft:#4b5675;color:var(--ink);min-height:calc(100svh - 78px)}.band.how{padding-bottom:72px;overflow-x:clip}.band.faq{border-top:0;align-content:start}
+.intro h2,.faq .ask h2{font-size:34px;letter-spacing:-.02em}
+/* the same two sections also sit on home */
+[data-page=home] .how,[data-page=home] .faq{min-height:0}[data-page=home] .band.how{padding-bottom:56px}[data-page=home] .band.faq{border-top:1px solid var(--line)}
+@media(max-width:1000px){.wideOnly{display:none}}
+@media(max-width:600px){.intro h2,.faq .ask h2{font-size:27px}}
+.newest{margin-top:14px;padding:16px 20px 8px}.newest .admTop{margin:0}.newest .mark{width:38px;height:38px;border-radius:50%;font-size:14px}.newest .badge{align-self:center}
+@media(max-width:600px){.newest li{flex-wrap:wrap}.newest li>div{flex:1 1 60%}.newest li .badge{margin-left:50px}}
+/* slide-in menu on phones */
+#menuBtn{display:none}
+#side{position:fixed;inset:0 0 0 auto;width:min(86vw,340px);height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:20px 0 0 20px;background:#fff;color:#0a1230;overflow:auto;overscroll-behavior:contain;transform:none;transition:transform .24s ease,overlay .24s allow-discrete,display .24s allow-discrete}
+#side:not([open]){transform:translateX(100%)}@starting-style{#side[open]{transform:translateX(100%)}}
+#side::backdrop{background:#0a1230;opacity:.5;transition:opacity .24s,overlay .24s allow-discrete,display .24s allow-discrete}#side:not([open])::backdrop{opacity:0}@starting-style{#side[open]::backdrop{opacity:0}}
+@media(prefers-reduced-motion:reduce){#side,#side::backdrop{transition:none}}
+.sideTop{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;padding:10px 10px 10px 20px;background:#fff;border-bottom:1px solid var(--line);font-size:18px;font-weight:700}
+#menuBtn,.sideTop button{place-items:center;width:46px;height:46px;padding:0;border:0;border-radius:12px;background:none;color:#0a1230;cursor:pointer}#menuBtn:active,.sideTop button:active{background:var(--tint)}.sideTop button{display:grid}#menuBtn .ic,.sideTop .ic{width:26px;height:26px;stroke-width:2.2}
+#side nav{display:block;padding:12px 12px calc(20px + env(safe-area-inset-bottom))}
+#side h2{margin:18px 12px 4px;font:600 13px/1.4 var(--f);letter-spacing:0;color:var(--soft)}
+#side nav a:not(.btn){display:flex;align-items:center;gap:14px;min-height:50px;padding:0 12px;border:0;border-radius:12px;color:#0a1230;font-size:16px;font-weight:600;text-decoration:none}#side nav a:not(.btn):active{background:#f1f5ff}
+#side nav a .ic{color:var(--soft)}#side nav a[aria-current]:not(.btn){background:#e8effe;color:var(--blue)}#side nav a[aria-current] .ic{color:var(--blue)}
+#side nav b{margin-left:auto;min-width:26px;padding:3px 8px;border-radius:20px;background:#eef2f9;color:#28324f;font-size:13px;line-height:20px;text-align:center}
+#side nav .btn{display:flex;gap:8px;min-height:50px;margin:4px 0 8px;font-size:16px}#side nav .btn .ic{color:#fff}
+body:has(#side[open]){overflow:hidden}
+@media(max-width:760px){#menuBtn{display:grid;margin-right:-10px}}

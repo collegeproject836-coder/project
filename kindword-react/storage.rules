@@ -1,0 +1,51 @@
+rules_version = '2';
+
+// Kindword: who can upload and open résumés.
+//
+//   resumes/{uid}/{jobId}/resume.pdf   one PDF, up to 5 MB, per person per job
+//
+// Works together with firestore.rules: it looks up admins, jobs and applications there.
+// The website uploads the résumé first, then saves the application. The original file
+// name is kept in the application's "file" field.
+
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    match /resumes/{uid}/{jobId}/resume.pdf {
+
+      function isMe(id) {
+        return request.auth != null && request.auth.uid == id;
+      }
+      function isAdmin() {
+        return request.auth != null
+          && firestore.exists(/databases/(default)/documents/admins/$(request.auth.uid));
+      }
+      // The person who posted the job this résumé was sent for.
+      function isJobOwner() {
+        return request.auth != null
+          && firestore.get(/databases/(default)/documents/applications/$(jobId + '_' + uid)).data.jobOwner == request.auth.uid;
+      }
+      function applied() {
+        return firestore.exists(/databases/(default)/documents/applications/$(jobId + '_' + uid));
+      }
+      function jobIsOpen() {
+        return firestore.get(/databases/(default)/documents/jobs/$(jobId)).data.hidden == false;
+      }
+      function validPdf() {
+        return request.resource.size > 0
+          && request.resource.size <= 5 * 1024 * 1024
+          && request.resource.contentType == 'application/pdf';
+      }
+
+      allow get: if isMe(uid) || isJobOwner() || isAdmin();
+
+      // A résumé can be uploaded or replaced until the application is sent, not after.
+      allow create, update: if isMe(uid) && validPdf() && jobIsOpen() && !applied();
+
+      // The applicant can remove it when they withdraw, and an admin can delete it.
+      allow delete: if isMe(uid) || isAdmin();
+    }
+
+    // Everything else is blocked, including listing the files.
+  }
+}

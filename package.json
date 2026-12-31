@@ -1,0 +1,15 @@
+{
+  "name": "kindword-shortcuts",
+  "private": true,
+  "description": "Runs the commands of the site in kindword-react from this folder",
+  "scripts": {
+    "postinstall": "npm --prefix kindword-react install",
+    "start": "npm --prefix kindword-react start",
+    "dev": "npm --prefix kindword-react run dev",
+    "build": "npm --prefix kindword-react run build",
+    "preview": "npm --prefix kindword-react run preview"
+  },
+  "dependencies": {
+    "firebase": "^13.5.1"
+  }
+}
