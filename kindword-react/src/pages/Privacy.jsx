@@ -38,7 +38,7 @@ export default function Privacy() {
         </ul>
 
         <h2>{IN_APP ? 'What stays on your phone' : 'Cookies and browser storage'}</h2>
-        <p>{IN_APP ? 'The app' : 'The site'} needs to remember a few things to work: that you are logged in, and the jobs you saved or rejected.{!IN_APP && ' It also remembers your cookie choice.'}</p>
+        <p>{IN_APP ? 'The app' : 'The site'} needs to remember a few things to work: that you are logged in, the jobs you saved or rejected, and a job draft if you save one.{!IN_APP && ' It also remembers your cookie choice.'}</p>
         {IN_APP ? (
           <p>The app does not use statistics or advertising cookies.</p>
         ) : (

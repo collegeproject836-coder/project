@@ -70,6 +70,8 @@ export const newJobId = () => doc(collection(db, 'jobs')).id
 
 /** Saves a new opening or changes an existing one. Throws when it could not be saved. */
 export async function saveJob(id, { email, hr, ...job }, isNew) {
+  // Optional details are left out when empty, unless that is the change.
+  for (const k of ['how', 'until']) if (!job[k] && !findJob(getData(), id)?.[k]) delete job[k]
   const batch = writeBatch(db)
   if (isNew) batch.set(jobRef(id), { ...job, owner: getAccount().user.uid, hidden: false, taken: 0, at: serverTimestamp() })
   else batch.update(jobRef(id), job)

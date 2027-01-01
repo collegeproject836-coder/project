@@ -9,7 +9,8 @@ const site = resolve(here, '../kindword-react')
 const which = process.argv[2]
 const app = JSON.parse(readFileSync(join(here, 'apps.json'), 'utf8'))[which]
 if (!app) throw new Error('Say which app to build: node build.mjs site, or node build.mjs admin')
-const out = join(here, 'build', which)
+// Set KINDWORD_BUILD to a folder on another drive if this one is full.
+const out = join(process.env.KINDWORD_BUILD || join(here, 'build'), which)
 const apk = resolve(here, '..', app.file)
 const jdk = process.env.JAVA_HOME || 'D:/AndroidBuildTools/jdk'
 const sdk = process.env.ANDROID_HOME || 'D:/AndroidBuildTools/sdk'

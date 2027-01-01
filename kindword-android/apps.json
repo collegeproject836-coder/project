@@ -2,8 +2,8 @@
   "site": {
     "id": "com.refer.app",
     "name": "Kindword",
-    "version": "1.5",
-    "code": 6,
+    "version": "1.6",
+    "code": 7,
     "mode": "app",
     "file": "Kindword.apk"
   },

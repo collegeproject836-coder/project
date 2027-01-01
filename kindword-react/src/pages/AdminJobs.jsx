@@ -3,7 +3,7 @@ import { Mark } from '../components/Small'
 import { removeJob, toggleHidden } from '../lib/actions'
 import { useData } from '../lib/data'
 import { count, date } from '../lib/format'
-import { applicationsFor, newestFirst, referralsLeft } from '../lib/jobs'
+import { applicationsFor, isClosed, newestFirst, referralsLeft } from '../lib/jobs'
 import { go } from '../lib/router'
 import { setAdminFilters, useUi } from '../lib/ui'
 
@@ -36,7 +36,7 @@ function Row({ job }) {
           : <span className="soft">None yet</span>}
       </td>
       <td><ReferralsUsed used={Math.max(0, job.slots - referralsLeft(job))} slots={job.slots} /></td>
-      <td className="st"><span className={`badge ${job.hidden ? 'no' : ''}`}>{job.hidden ? 'Hidden' : 'Live'}</span></td>
+      <td className="st"><span className={`badge ${job.hidden || isClosed(job) ? 'no' : ''}`}>{job.hidden ? 'Hidden' : isClosed(job) ? 'Closed' : 'Live'}</span></td>
       <td className="acts">
         <button className="quiet" data-ahide={id} aria-label={`${job.hidden ? 'Show' : 'Hide'} ${title}`} onClick={() => toggleHidden(id)}>{job.hidden ? 'Show' : 'Hide'}</button>
         <a className="quiet" href={`#edit-${id}`} aria-label={`Edit ${title}`}>Edit</a>
@@ -49,7 +49,7 @@ function Row({ job }) {
 export default function AdminJobs() {
   const data = useData()
   const { admin } = useUi()
-  const tests = { '': () => true, live: (j) => !j.hidden, hidden: (j) => j.hidden, full: (j) => !referralsLeft(j) }
+  const tests = { '': () => true, live: (j) => !j.hidden && !isClosed(j), hidden: (j) => j.hidden, full: (j) => !referralsLeft(j) }
   const labels = { '': 'All', live: 'Live', hidden: 'Hidden', full: 'No referrals left' }
   const jobs = data.posts.filter((j) => tests[admin.jobState](j) && matches(admin.jobs, [j.title, j.company, j.name, j.city])).sort(newestFirst)
   return (

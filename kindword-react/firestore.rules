@@ -52,7 +52,7 @@ service cloud.firestore {
     // ---------- jobs ----------
 
     function validJob(job) {
-      return job.keys().hasOnly(['title', 'company', 'city', 'field', 'exp', 'lo', 'hi', 'skills', 'about', 'name', 'role', 'slots', 'taken', 'owner', 'hidden', 'at'])
+      return job.keys().hasOnly(['title', 'company', 'city', 'field', 'exp', 'lo', 'hi', 'skills', 'about', 'name', 'role', 'slots', 'taken', 'owner', 'hidden', 'at', 'how', 'until'])
         && text(job.title, 1, 80)
         && text(job.company, 1, 60)
         && text(job.city, 1, 40)
@@ -66,7 +66,9 @@ service cloud.firestore {
         && text(job.role, 1, 80)
         && job.slots is int && job.slots >= 1 && job.slots <= 20
         && job.taken is int && job.taken >= 0 && job.taken <= 10000 // applicants accepted so far
-        && job.hidden is bool;
+        && job.hidden is bool
+        && text(job.get('how', ''), 0, 200)
+        && job.get('until', 0) is int && job.get('until', 0) >= 0; // last moment to apply, 0 for none
     }
 
     match /jobs/{jobId} {
@@ -119,6 +121,7 @@ service cloud.firestore {
     function matchesJob(a) {
       let job = get(/databases/$(database)/documents/jobs/$(a.jobId)).data;
       return job.hidden == false
+        && (job.get('until', 0) == 0 || request.time.toMillis() <= job.until)
         && a.jobOwner == job.owner
         && a.title == job.title
         && a.company == job.company;

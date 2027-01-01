@@ -7,7 +7,7 @@ import { useAccount } from '../lib/account'
 import { getData, loadContact, useData } from '../lib/data'
 import { getEmailService, recipients, sendAutomatically, useEmailService } from '../lib/email'
 import { pay } from '../lib/format'
-import { findJob, isRejected, myApplication, referralsLeft } from '../lib/jobs'
+import { findJob, isClosed, isOpen, isRejected, myApplication, referralsLeft } from '../lib/jobs'
 import { go } from '../lib/router'
 import { toast } from '../lib/ui'
 
@@ -80,6 +80,7 @@ function ApplyForm({ job }) {
     <form className="card" id="askForm" ref={form} onSubmit={submit} onChange={remember}>
       <h2 id="askTitle" ref={title} tabIndex={-1}>Apply for {job.title}</h2>
       <small id="askWhere">{job.name} and the Kindword admin can see your application.</small>
+      {job.how && <p className="askHow"><b>{job.name} asks:</b> {job.how}</p>}
       <fieldset>
         <legend>Which of these skills do you have?</legend>
         <div className="chips" id="skillBox">
@@ -120,11 +121,13 @@ function NextStep({ job }) {
     watch.observe(box.current)
     return () => watch.disconnect()
   }, [])
-  const canApply = !job.mine && !mine && !job.hidden && !isRejected(data, job.id) && referralsLeft(job) > 0
+  const canApply = !job.mine && !mine && !isRejected(data, job.id) && isOpen(job)
   const [title, text] = job.mine
     ? ['This is your opening', 'See who applied, or edit it, in My openings.']
     : mine
     ? ['You applied for this job', 'You can follow its progress, or withdraw it from your activity.']
+    : isClosed(job)
+      ? ['Applications are closed', 'The last day to apply has passed.']
     : job.hidden
       ? ['This opening is paused', 'It is not taking applications right now.']
       : isRejected(data, job.id)
@@ -163,7 +166,7 @@ export default function Job({ id, applying }) {
   }, [job])
   if (!job) return null
 
-  const canApply = applying && !job.mine && !myApplication(data, id) && !job.hidden && !isRejected(data, id) && referralsLeft(job) > 0
+  const canApply = applying && !job.mine && !myApplication(data, id) && !isRejected(data, id) && isOpen(job)
   return (
     <section className="band" data-view="job">
       <p><a href="#jobs">Back to all jobs</a></p>

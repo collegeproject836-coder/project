@@ -6,7 +6,7 @@ import { decideApplicant, removeApplication, removeJob } from '../lib/actions'
 import { useData } from '../lib/data'
 import { openResume } from '../lib/resume'
 import { ago, isHttps, mailto, pay } from '../lib/format'
-import { STAGES, applicationsFor, findJob, jobOf, lastWeek, liveJobs, myApplications, myJobs, referralsLeft } from '../lib/jobs'
+import { STAGES, applicationsFor, findJob, isClosed, jobOf, lastWeek, liveJobs, myApplications, myJobs, referralsLeft } from '../lib/jobs'
 import { go } from '../lib/router'
 import { afterRender, mark, setUi, useUi } from '../lib/ui'
 
@@ -161,7 +161,7 @@ function Opening({ job }) {
             <div><h2><a href={`#job-${job.id}`}>{job.title}</a></h2><p>{job.company} · {job.city}</p><p>{pay(job)}</p></div>
           </div>
         </td>
-        <td data-l="Status"><span className={`badge ${job.hidden ? 'no' : ''}`}>{job.hidden ? 'Hidden by admin' : 'Published'}</span></td>
+        <td data-l="Status"><span className={`badge ${job.hidden || isClosed(job) ? 'no' : ''}`}>{job.hidden ? 'Hidden by admin' : isClosed(job) ? 'Closed' : 'Published'}</span></td>
         <td className="n" data-l="Applications">{total}{total > 0 && <WeekBars applications={applications} />}{fresh > 0 && <small>{fresh} new</small>}</td>
         <td className="n" data-l="Referred">{applications.filter((a) => a.status >= 2).length}</td>
         <td className="end">

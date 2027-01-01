@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { rejectJob, restoreJob, shareJob, toggleSaved } from '../lib/actions'
 import { useData } from '../lib/data'
-import { ago, count, experience, pay } from '../lib/format'
-import { isRejected, myApplication, referralsLeft } from '../lib/jobs'
+import { ago, count, date, experience, pay } from '../lib/format'
+import { isClosed, isRejected, myApplication, referralsLeft } from '../lib/jobs'
 import { Icon } from './Icon'
 import { Mark, Skills, toneOf } from './Small'
 
@@ -27,6 +27,7 @@ export function JobActions({ job, onReject }) {
 
   if (job.mine) return <div className="row decide"><a className="btn line" href="#activity-mine">Your opening. See who applied</a></div>
   if (mine) return <div className="row decide"><a className="btn line" href={`#application-${mine.id}`}>Applied. View application</a></div>
+  if (isClosed(job)) return <div className="row decide"><button className="btn line" disabled>Applications closed</button></div>
   if (job.hidden) return <div className="row decide"><button className="btn line" disabled>Not taking applications</button></div>
   if (isRejected(data, id))
     return <div className="row decide"><button className="btn line" data-restore={id} aria-label={`Restore ${title}`} onClick={() => restoreJob(id)}>Restore</button></div>
@@ -92,8 +93,8 @@ function Fact({ icon, label, children }) {
   return <div><dt><Icon name={icon} />{label}</dt><dd>{children}</dd></div>
 }
 
-/** Everything about one opening. */
-export function JobDetails({ job, heading: Heading }) {
+/** Everything about one opening. A preview has nothing to save or share yet. */
+export function JobDetails({ job, heading: Heading, preview }) {
   const left = referralsLeft(job)
   return (
     // The key starts the animations again when another job is picked.
@@ -104,16 +105,17 @@ export function JobDetails({ job, heading: Heading }) {
           <Heading>{job.title}</Heading>
           <p>{job.company}</p>
         </div>
-        <div className="tools2">
+        {!preview && <div className="tools2">
           <SaveButton job={job} />
           <button className="btn line" data-share={job.id} aria-label={`Share ${job.title}`} onClick={() => shareJob(job)}><Icon name="share" /></button>
-        </div>
+        </div>}
       </div>
       <dl className="keyFacts">
         <Fact icon="bag" label="Salary">{pay(job)}</Fact>
         <Fact icon="trend" label="Experience">{experience(job.exp)}</Fact>
         <Fact icon="pin" label="Location">{job.city}</Fact>
         <Fact icon="suitcase" label="Category">{job.field}</Fact>
+        {!!job.until && <Fact icon="calendar" label={isClosed(job) ? 'Closed on' : 'Apply by'}>{date(job.until)}</Fact>}
       </dl>
       <Part>
         <h3>Job description</h3>
@@ -123,6 +125,12 @@ export function JobDetails({ job, heading: Heading }) {
         <h3>Skills</h3>
         <Skills list={job.skills} />
       </Part>
+      {job.how && (
+        <Part>
+          <h3>How to apply</h3>
+          <p className="about">{job.how}</p>
+        </Part>
+      )}
       <Part className="vouch">
         <h3>Who can refer you</h3>
         <div className="refBy">
