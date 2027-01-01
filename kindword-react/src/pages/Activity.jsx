@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { Icon } from '../components/Icon'
-import { JobCard } from '../components/JobParts'
+import { SavedJobs } from '../components/SavedJobs'
 import { Figure, Mark, Skills, StatusBadge } from '../components/Small'
 import { decideApplicant, removeApplication, removeJob } from '../lib/actions'
 import { useData } from '../lib/data'
@@ -236,6 +236,7 @@ export default function Activity({ tab }) {
   const saved = data.saved.map((id) => findJob(data, id)).filter(Boolean)
   const tabs = [['sent', 'activity', 'plane', requests.length], ['saved', 'activity-saved', 'bookmark', saved.length], ['mine', 'activity-mine', 'bag', myJobs(data).length]]
 
+  if (tab === 'saved') return <SavedJobs jobs={saved} empty={<Empty tab="saved" title="No saved jobs yet" text="Bookmark a job to find it here later." to="jobs" action="Find jobs" />} />
   return (
     <section data-view="activity">
       <div className="activityBody">
@@ -259,15 +260,11 @@ export default function Activity({ tab }) {
             ))}
           </div>
         </div>
-        <div id="act" className={tab === 'saved' ? 'cards' : undefined} aria-live="polite">
+        <div id="act" aria-live="polite">
           {tab === 'sent' &&
             (requests.length
               ? requests.map((a) => <Request key={a.id} application={a} />)
               : <Empty tab="sent" title="No requests yet" text="Your referral requests will appear here." to="jobs" action="Find jobs" />)}
-          {tab === 'saved' &&
-            (saved.length
-              ? saved.map((job) => <JobCard key={job.id} job={job} canUndo />)
-              : <Empty tab="saved" title="No saved jobs yet" text="Bookmark a job to find it here later." to="jobs" action="Find jobs" />)}
           {tab === 'mine' && <Openings />}
         </div>
       </div>

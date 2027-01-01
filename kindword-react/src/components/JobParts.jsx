@@ -53,7 +53,7 @@ export function JobMeta({ job }) {
   )
 }
 
-/** The card used on Home and Saved jobs. */
+/** The card used on Home. */
 export function JobCard({ job, canUndo }) {
   return (
     <article className="job">
