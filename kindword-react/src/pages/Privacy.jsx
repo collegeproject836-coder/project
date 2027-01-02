@@ -42,7 +42,7 @@ export default function Privacy() {
         <h2>{IN_APP ? 'What stays on your phone' : 'Cookies and browser storage'}</h2>
         <p>{IN_APP ? 'The app' : 'The site'} needs to remember a few things to work: that you are logged in, the jobs you saved or rejected, and a job draft if you save one.{!IN_APP && ' It also remembers your cookie choice.'}</p>
         {IN_APP ? (
-          <p>The app does not use statistics or advertising cookies.</p>
+          <p>The app does not use statistics or advertising cookies. If you allow notifications, the app uses your login to look for news about your jobs and applications, also when it is closed. Google’s messaging service wakes it up, without seeing your details. You can turn this off in <a href="#account">your profile</a>.</p>
         ) : (
           <>
             <p>If you allow it, Google Analytics also sets cookies whose names start with <b>_ga</b>. Google then receives details such as the pages you open, your type of device and your approximate location. We do not use them for ads. Turning statistics off removes these cookies.</p>

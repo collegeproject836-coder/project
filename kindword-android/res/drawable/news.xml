@@ -1,0 +1,5 @@
+<!-- The small picture of a notification. Android only uses its shape. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="40" android:viewportHeight="40">
+    <path android:pathData="M4,19a16,16 0,1 1,9.500,14.700L4.500,36l2.500,-8Q4,24 4,19" android:strokeColor="#fff" android:strokeWidth="3.500" android:strokeLineJoin="round" />
+    <path android:pathData="M13,20l5,5 9,-11" android:strokeColor="#fff" android:strokeWidth="4" android:strokeLineCap="round" android:strokeLineJoin="round" />
+</vector>

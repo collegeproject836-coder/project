@@ -3,6 +3,7 @@ import { Toast } from './components/Frame'
 import { Logo } from './components/Icon'
 import { JobDetails } from './components/JobParts'
 import { Loading } from './components/Loading'
+import { NewsNotice } from './components/News'
 import { useAccount } from './lib/account'
 import { useData } from './lib/data'
 import { findJob } from './lib/jobs'
@@ -42,6 +43,7 @@ export default function AdminApp() {
     <>
       <header><Logo /></header>
       <main data-page={route.page}><Page route={route} /></main>
+      <NewsNotice />
       <Toast />
     </>
   )

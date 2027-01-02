@@ -42,3 +42,5 @@
 #editor[open]{animation:lift .3s cubic-bezier(.2,.7,.2,1)}
 }
 @keyframes hi{from{opacity:0;translate:0 14px;rotate:3deg}}
+.settings .stats{max-width:520px;margin:0 0 18px}.settings .stats p{margin:0}
+[data-view=profile]{overflow-x:clip}

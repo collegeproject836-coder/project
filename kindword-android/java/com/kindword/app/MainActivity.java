@@ -1,5 +1,6 @@
 package com.kindword.app;
 
+import android.Manifest;
 import android.accounts.Account;
 import android.accounts.AccountManager;
 import android.accounts.AuthenticatorException;
@@ -12,8 +13,10 @@ import android.content.ClipboardManager;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.SystemClock;
+import android.provider.Settings;
 import android.util.Base64;
 import android.webkit.JavascriptInterface;
 import android.webkit.JsResult;
@@ -42,6 +45,7 @@ import java.util.Collections;
 public class MainActivity extends Activity {
     private static final int CHOOSE_FILE = 1;
     private static final int CHOOSE_ACCOUNT = 2;
+    private static final int ALLOW_NEWS = 3;
     private static final String GOOGLE = "com.google";
 
     private static final int TOO_SLOW = 15 * 1000;
@@ -52,6 +56,8 @@ public class MainActivity extends Activity {
     private String kind; // site or admin
     private volatile boolean stored; // showing the copy inside the app
     private long openedAt, leftAt;
+    private String page = ""; // what a notification opens
+    private long askedAt;
     private final Runnable tooSlow = this::showStored;
 
     private WebView web;
@@ -82,14 +88,30 @@ public class MainActivity extends Activity {
         web.setWebChromeClient(new Dialogs());
         web.addJavascriptInterface(new Bridge(), "KindwordApp");
 
+        page = pageOf(getIntent());
         if (state == null || web.restoreState(state) == null) showWebsite();
         else watchOpening();
+    }
+
+    private static String pageOf(Intent intent) {
+        String page = intent.getStringExtra("page");
+        return page != null && page.matches("[\\w-]{1,200}") ? "#" + page : "";
+    }
+
+    /** A notification was tapped while the app was open. */
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        page = pageOf(intent);
+        if (page.isEmpty()) return;
+        if (SystemClock.elapsedRealtime() - openedAt < 3000) showWebsite(); // it was only just starting
+        else web.evaluateJavascript("location.hash = " + JSONObject.quote(page), null);
     }
 
     private void showWebsite() {
         stored = false;
         watchOpening();
-        web.loadUrl(website);
+        web.loadUrl(website + page);
     }
 
     private void watchOpening() {
@@ -104,7 +126,7 @@ public class MainActivity extends Activity {
         if (stored || isDestroyed()) return;
         stored = true;
         web.stopLoading();
-        web.loadUrl(website);
+        web.loadUrl(website + page);
     }
 
     @Override
@@ -118,6 +140,42 @@ public class MainActivity extends Activity {
     protected void onRestart() {
         super.onRestart();
         if (SystemClock.elapsedRealtime() - leftAt > LONG_AWAY) showWebsite();
+    }
+
+    /** The person may come back from the phone's settings, where notifications can be changed too. */
+    @Override
+    protected void onResume() {
+        super.onResume();
+        tellNews();
+    }
+
+    private void tellNews() {
+        News.start(this);
+        web.evaluateJavascript("window.kindwordNews && kindwordNews('" + News.state(this) + "')", null);
+    }
+
+    private void askNews() {
+        News.choose(this, true);
+        if (News.state(this).equals("on")) {
+            tellNews();
+        } else if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            askedAt = SystemClock.elapsedRealtime();
+            requestPermissions(new String[] {Manifest.permission.POST_NOTIFICATIONS}, ALLOW_NEWS);
+        } else {
+            openNewsSettings();
+        }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int request, String[] names, int[] answers) {
+        if (request != ALLOW_NEWS) return;
+        // After two refusals Android answers at once, without asking. Then only the settings can change it.
+        if (News.state(this).equals("off") && SystemClock.elapsedRealtime() - askedAt < 500) openNewsSettings();
+        tellNews();
+    }
+
+    private void openNewsSettings() {
+        open(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName()), "Turn on notifications for this app in the phone's settings.");
     }
 
     @Override
@@ -215,6 +273,7 @@ public class MainActivity extends Activity {
         @Override
         public void onPageCommitVisible(WebView view, String url) {
             view.removeCallbacks(tooSlow);
+            page = "";
         }
 
         @Override
@@ -294,6 +353,36 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public String kind() {
             return kind;
+        }
+
+        /** ask, on or off. Later changes go to window.kindwordNews(state). */
+        @JavascriptInterface
+        public String notifications() {
+            return News.state(MainActivity.this);
+        }
+
+        @JavascriptInterface
+        public void askNotifications() {
+            runOnUiThread(MainActivity.this::askNews);
+        }
+
+        @JavascriptInterface
+        public void stopNotifications() {
+            runOnUiThread(() -> {
+                News.choose(MainActivity.this, false);
+                tellNews();
+            });
+        }
+
+        /** Who to look for news for, or nothing after logging out. */
+        @JavascriptInterface
+        public void watchNews(String account) {
+            News.watch(MainActivity.this, account);
+        }
+
+        @JavascriptInterface
+        public void checkNews() {
+            News.checkSoon(MainActivity.this);
         }
 
         /** Shows the Google accounts on this phone. The answer goes to window.kindwordGoogle(token, problem). */

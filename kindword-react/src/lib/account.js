@@ -67,20 +67,25 @@ export function whyNot(error) {
       return 'Too many tries. Wait a few minutes, then try again.'
     case 'auth/user-disabled':
       return 'This account has been turned off.'
-    case 'auth/popup-closed-by-user':
-    case 'auth/cancelled-popup-request':
+    case 'auth/cancelled-popup-request': // the button was pressed again, and the newer window goes on
     case 'app/canceled':
-      return '' // they changed their mind
+      return ''
+    case 'auth/popup-closed-by-user':
+      return 'The Google window closed before the login was finished. Try again, and keep that window open until it closes by itself.'
     case 'auth/popup-blocked':
       return 'Your browser blocked the Google window. Allow pop-ups for this site, then try again.'
-    case 'auth/operation-not-allowed':
     case 'auth/unauthorized-domain':
+      return `Google sign-in does not work on ${location.host}. Open the main Kindword address, or use your email and password.`
+    case 'auth/operation-not-supported-in-this-environment':
+    case 'auth/web-storage-unsupported':
+      return 'This browser cannot open Google sign-in. Open Kindword in Chrome or Safari, or use your email and password.'
+    case 'auth/operation-not-allowed':
     case 'app/setup':
       return 'Google sign-in is not available here yet. Use your email and password.'
     case 'auth/network-request-failed':
     case 'app/network':
       return 'No connection. Check your internet and try again.'
     default:
-      return 'Something went wrong. Please try again.'
+      return `Something went wrong. Please try again.${error?.code ? ` (${error.code})` : ''}`
   }
 }

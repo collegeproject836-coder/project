@@ -5,6 +5,7 @@ import { IN_APP } from './app'
 import { acceptedFor, getData, setContact, update } from './data'
 import { pay } from './format'
 import { findJob } from './jobs'
+import { ping } from './ping'
 import { addResume, removeResume } from './resume'
 import { mark, toast } from './ui'
 
@@ -78,6 +79,7 @@ export async function saveJob(id, { email, hr, ...job }, isNew) {
   batch.set(contactRef(id), { email, hr })
   await inTime(batch.commit())
   setContact(id, { email, hr })
+  if (isNew) ping('jobs', id)
 }
 
 export function removeJob(id, message) {
@@ -113,6 +115,7 @@ export async function addApplication(job, details, file) {
   })
   if (file) await addResume(batch, id, file)
   await inTime(batch.commit())
+  ping('applications', id)
   return id
 }
 
@@ -138,7 +141,7 @@ export function setStatus(id, status, message) {
   const job = findJob({ posts }, a.job)
   const taken = acceptedFor(asks.map((x) => (x === a ? { ...x, status } : x)), a.job)
   if (job && job.taken !== taken) batch.update(jobRef(job.id), { taken })
-  attempt(batch.commit(), message)
+  attempt(batch.commit(), message).then((saved) => saved && ping('applications', id))
 }
 
 /** Accept, decline or move an applicant from My openings. */

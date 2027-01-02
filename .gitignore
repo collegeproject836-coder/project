@@ -68,6 +68,9 @@ node_modules/
 # dataconnect generated files
 .dataconnect
 
+# Private Firebase key. Never upload it.
+*firebase-adminsdk*.json
+
 # Android admin app
 *.apk
 kindword-android/build/

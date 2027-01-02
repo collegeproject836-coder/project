@@ -61,6 +61,7 @@ let stops = []
 const store = createStore({ ready: false, offline: false, posts: [], asks: [], ...lists })
 export const useData = store.use
 export const getData = store.get
+export const onData = store.subscribe
 
 const time = (value) => value?.toMillis?.() ?? Date.now()
 

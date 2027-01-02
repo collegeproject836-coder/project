@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import { CookieNotice } from './components/CookieNotice'
 import { Dock, Footer, Header, SideMenu, Toast } from './components/Frame'
+import { NewsNotice } from './components/News'
 import { getAccount, useAccount } from './lib/account'
 import { getData, useData } from './lib/data'
 import { findJob } from './lib/jobs'
@@ -83,6 +84,7 @@ export default function App() {
   return (
     <>
       <CookieNotice />
+      <NewsNotice />
       <Header onMenu={openMenu} />
       <main data-page={route.page}><Page route={route} /></main>
       <Footer />

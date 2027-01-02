@@ -2,21 +2,23 @@
   "site": {
     "id": "com.refer.app",
     "name": "Kindword",
-    "version": "2.0",
-    "code": 9,
+    "version": "2.2",
+    "code": 11,
     "mode": "app",
     "file": "Kindword.apk",
     "kind": "site",
-    "url": "https://project-iota-blush-99.vercel.app/"
+    "url": "https://project-iota-blush-99.vercel.app/",
+    "push": "1:471384049117:android:e8d346a7a72ecf99f66234"
   },
   "admin": {
     "id": "com.kindword.admin",
     "name": "Kindword Admin",
-    "version": "2.0",
-    "code": 4,
+    "version": "2.2",
+    "code": 6,
     "mode": "admin-app",
     "file": "Kindword-Admin.apk",
     "kind": "admin",
-    "url": "https://project-iota-blush-99.vercel.app/"
+    "url": "https://project-iota-blush-99.vercel.app/",
+    "push": "1:471384049117:android:e8d346a7a72ecf99f66234"
   }
 }

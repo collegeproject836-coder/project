@@ -22,6 +22,24 @@ The app shows the Google accounts on the phone. This only works when the Firebas
 
 If you publish on Google Play, also add the SHA-1 that Play Console shows under App signing.
 
+## Notifications
+
+`News.java` asks Firestore for news with the login of the person who uses the app. It does that:
+
+- at once, when the website's sender (`kindword-react/api/ping.js`, on Vercel) signals the phone through Firebase Cloud Messaging (`Push.java`). The signal has no details in it.
+- about every 30 minutes (15 in the admin app), in case the signal did not arrive or the sender is not set up.
+
+The sender needs `FIREBASE_SERVICE_ACCOUNT` in the Vercel project: Settings > Environment Variables, with the whole text of the service account file (Firebase > Project settings > Service accounts). This is a secret. Never put it in `.env`, in a name that starts with `VITE_`, or on GitHub.
+
+Google's messaging library is listed in `libraries.json`. The build downloads it once.
+
+What people are told:
+
+- Kindword: someone applied to your job, or your application moved to another stage.
+- Kindword Admin: a new job, or a new application.
+
+The question, and the switch in Profile (Overview in the admin app), are in `kindword-react/src/lib/news.js` and `components/News.jsx`.
+
 ## Signing key
 
 Both apps are signed with `D:/android-keys/kindword-admin.jks`. Its password is in `kindword-admin.properties`. Back up both files somewhere private. Without them you cannot update installed apps. Never upload them.
