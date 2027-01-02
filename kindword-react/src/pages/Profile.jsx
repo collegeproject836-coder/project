@@ -77,7 +77,7 @@ export default function Profile() {
 
       <div className="settings" id="settings" tabIndex={-1}>
         <h2>Account</h2>
-        <p>Logged in as <b>{user.email}</b></p>
+        <p>Logged in as <b>{user.email || 'the admin'}</b></p>
         <div className="row">
           {isAdmin && <a className="btn" href="#admin">Open admin</a>}
           <button type="button" className="btn line" id="logOut" onClick={logOut}>Log out</button>

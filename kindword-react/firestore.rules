@@ -26,7 +26,7 @@ service cloud.firestore {
     }
     // The main admin, by User UID, and anyone added to the admins collection.
     function isAdmin() {
-      return isMe('KiV96HUd81Roo7WCMwgBmn0LkH93')
+      return isMe('2jRzw0crMHbbbTW9BmyrhOhjkRm2')
         || (signedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
     }
     function text(value, min, max) {

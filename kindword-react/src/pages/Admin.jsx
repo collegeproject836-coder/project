@@ -1,7 +1,7 @@
 import { AuthForm } from '../components/AuthForm'
 import { Icon } from '../components/Icon'
 import { Loading } from '../components/Loading'
-import { ADMIN_EMAIL, logOut, useAccount } from '../lib/account'
+import { ADMIN_LOGIN, logOut, useAccount } from '../lib/account'
 import { useData } from '../lib/data'
 import { NO_ADMIN_FILTERS, setAdminFilters } from '../lib/ui'
 import AdminApplications from './AdminApplications'
@@ -10,19 +10,15 @@ import AdminOverview from './AdminOverview'
 
 /** Asks only for the admin password, also when someone is already logged in with their own account. */
 function AdminLogin({ user }) {
-  // The password was right, or there is no account to check it with, so asking again does not help.
-  const problem = !ADMIN_EMAIL
-    ? 'The admin account is not set. Add VITE_ADMIN_EMAIL to the website settings.'
-    : user?.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase() && 'The password is right, but this account is not an admin in the Firestore rules.'
-  if (problem)
+  if (user?.adminLogin)
     return (
       <div className="card login" id="notAdmin">
         <h1>Admin login</h1>
-        <p className="soft">{problem}</p>
-        {user && <button type="button" className="btn" onClick={logOut}>Log out</button>}
+        <p className="soft">The password is right, but the Firestore rules do not know this admin yet.</p>
+        <button type="button" className="btn" onClick={logOut}>Log out</button>
       </div>
     )
-  return <AuthForm title="Admin login" text={`Enter the admin password.${user ? ' This logs you out of your own account on this device.' : ''}`} email={ADMIN_EMAIL} />
+  return <AuthForm title="Admin login" text={`Enter the admin password.${user ? ' This logs you out of your own account on this device.' : ''}`} email={ADMIN_LOGIN} />
 }
 
 export default function Admin({ tab }) {

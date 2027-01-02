@@ -39,7 +39,7 @@ Upload everything inside the `dist` folder to your web host. Opening `dist/index
 
 Add `/admin` to the site address, for example `http://localhost:5173/admin`, and enter the admin password.
 
-The password is the one of the Firebase user in `VITE_ADMIN_EMAIL` (`.env`). Its User UID must be in `isAdmin()` in `firestore.rules`. If you delete that user and create it again, it gets a new UID, so change the rules too. To only change the password, use Reset password in the Firebase console.
+The password is the one of the Firebase user `admin@kindword.invalid` (`ADMIN_LOGIN` in `src/lib/account.js`). That is only a login name, not a real mailbox, so no email can reset it. Its User UID must be in `isAdmin()` in `firestore.rules`. To change the password, delete that user in the Firebase console and add it again with the new one. It then gets a new UID, so change the rules too.
 
 To add another admin, add a document to the `admins` collection in Firestore with that person's User UID as its ID. They log in on the site first, then open `/admin`.
 
