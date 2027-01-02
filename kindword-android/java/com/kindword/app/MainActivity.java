@@ -10,14 +10,17 @@ import android.content.ActivityNotFoundException;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.util.Base64;
 import android.webkit.JavascriptInterface;
 import android.webkit.JsResult;
 import android.webkit.RenderProcessGoneDetail;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
+import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
@@ -32,14 +35,24 @@ import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.util.Collections;
 
-/** Shows the Kindword pages, which are stored inside the app. Only the data comes from the internet. */
+/**
+ * Opens the Kindword website, so changes to the website show in the app by themselves.
+ * When the website cannot be reached, the app shows the copy of the pages that is stored inside it.
+ */
 public class MainActivity extends Activity {
-    // An address reserved by Google for pages stored in an app. It never reaches the internet.
-    private static final String HOST = "appassets.androidplatform.net";
-
     private static final int CHOOSE_FILE = 1;
     private static final int CHOOSE_ACCOUNT = 2;
     private static final String GOOGLE = "com.google";
+
+    private static final int TOO_SLOW = 15 * 1000;
+    private static final int LONG_AWAY = 3 * 60 * 60 * 1000;
+
+    private String website; // from apps.json, for example https://example.com/
+    private String host;
+    private String kind; // site or admin
+    private volatile boolean stored; // showing the copy inside the app
+    private long openedAt, leftAt;
+    private final Runnable tooSlow = this::showStored;
 
     private WebView web;
     private ValueCallback<Uri[]> chosen; // waiting for a file from the phone
@@ -49,6 +62,15 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         Files.clear(this);
+
+        try {
+            Bundle details = getPackageManager().getApplicationInfo(getPackageName(), PackageManager.GET_META_DATA).metaData;
+            website = details.getString("website");
+            kind = details.getString("kind");
+            host = Uri.parse(website).getHost();
+        } catch (PackageManager.NameNotFoundException e) {
+            throw new IllegalStateException(e); // an app always finds itself
+        }
 
         web = new WebView(this);
         setContentView(web);
@@ -60,7 +82,42 @@ public class MainActivity extends Activity {
         web.setWebChromeClient(new Dialogs());
         web.addJavascriptInterface(new Bridge(), "KindwordApp");
 
-        if (state == null || web.restoreState(state) == null) web.loadUrl("https://" + HOST + "/index.html");
+        if (state == null || web.restoreState(state) == null) showWebsite();
+        else watchOpening();
+    }
+
+    private void showWebsite() {
+        stored = false;
+        watchOpening();
+        web.loadUrl(website);
+    }
+
+    private void watchOpening() {
+        openedAt = SystemClock.elapsedRealtime();
+        web.removeCallbacks(tooSlow);
+        web.postDelayed(tooSlow, TOO_SLOW);
+    }
+
+    /** Same address as the website, so people stay logged in and keep their saved jobs. See shouldInterceptRequest. */
+    private void showStored() {
+        web.removeCallbacks(tooSlow);
+        if (stored || isDestroyed()) return;
+        stored = true;
+        web.stopLoading();
+        web.loadUrl(website);
+    }
+
+    @Override
+    protected void onStop() {
+        super.onStop();
+        leftAt = SystemClock.elapsedRealtime();
+    }
+
+    /** After a long time away, open the newest website again. */
+    @Override
+    protected void onRestart() {
+        super.onRestart();
+        if (SystemClock.elapsedRealtime() - leftAt > LONG_AWAY) showWebsite();
     }
 
     @Override
@@ -77,6 +134,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        web.removeCallbacks(tooSlow);
         web.destroy();
         super.onDestroy();
     }
@@ -145,7 +203,7 @@ public class MainActivity extends Activity {
         @Override
         public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
             Uri url = request.getUrl();
-            if (!HOST.equals(url.getHost())) return null;
+            if (!stored || !host.equals(url.getHost())) return null; // from the internet
             String path = url.getPath() == null || url.getPath().equals("/") ? "/index.html" : url.getPath();
             try {
                 return new WebResourceResponse(type(path), "utf-8", getAssets().open("www" + path));
@@ -154,11 +212,29 @@ public class MainActivity extends Activity {
             }
         }
 
+        @Override
+        public void onPageCommitVisible(WebView view, String url) {
+            view.removeCallbacks(tooSlow);
+        }
+
+        @Override
+        public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
+            String path = String.valueOf(request.getUrl().getPath());
+            boolean opening = SystemClock.elapsedRealtime() - openedAt < 2 * TOO_SLOW;
+            boolean needed = request.isForMainFrame() || (opening && (path.endsWith(".js") || path.endsWith(".css")));
+            if (needed && host.equals(request.getUrl().getHost())) view.post(MainActivity.this::showStored);
+        }
+
+        @Override
+        public void onReceivedHttpError(WebView view, WebResourceRequest request, WebResourceResponse answer) {
+            if (request.isForMainFrame()) view.post(MainActivity.this::showStored);
+        }
+
         /** Links to other places open in the browser or email app, never inside this app. */
         @Override
         public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
             Uri url = request.getUrl();
-            if (HOST.equals(url.getHost()) && "https".equals(url.getScheme())) return false;
+            if (host.equals(url.getHost()) && "https".equals(url.getScheme())) return false;
             String scheme = String.valueOf(url.getScheme());
             if (scheme.equals("https") || scheme.equals("http")) open(new Intent(Intent.ACTION_VIEW, url), "No browser found on this phone.");
             else if (scheme.equals("mailto")) open(new Intent(Intent.ACTION_SENDTO, url), "No email app found on this phone.");
@@ -214,6 +290,12 @@ public class MainActivity extends Activity {
 
     /** What the pages can ask the app to do. See src/lib/app.js in kindword-react. */
     private class Bridge {
+        /** Tells the website which app this is. */
+        @JavascriptInterface
+        public String kind() {
+            return kind;
+        }
+
         /** Shows the Google accounts on this phone. The answer goes to window.kindwordGoogle(token, problem). */
         @JavascriptInterface
         public void googleSignIn(String clientId) {

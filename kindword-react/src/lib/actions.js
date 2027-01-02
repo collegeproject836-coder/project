@@ -159,7 +159,7 @@ export function saveMail(id, changes) {
 export async function shareJob(job) {
   const text = `${job.title} at ${job.company}, ${job.city}. ${pay(job)}`
   const url = location.href.split('#')[0] + '#job-' + job.id
-  if (IN_APP) return navigator.share?.({ text }) // the app does not know the website's address
+  if (IN_APP) return navigator.share?.({ text: `${text} ${url}` })
   if (navigator.share) return navigator.share({ title: job.title, text, url }).catch(() => {})
   try {
     await navigator.clipboard.writeText(`${text} ${url}`)

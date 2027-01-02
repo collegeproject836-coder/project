@@ -1,6 +1,6 @@
 # Kindword for Android
 
-Two apps made from `kindword-react`, for Android 8 or newer. The pages are inside the apps. Jobs and applications come from Firestore.
+Two apps made from `kindword-react`, for Android 8 or newer. They open the website (`url` in `apps.json`), so a change to the website shows in the apps by itself. A copy of the pages is stored inside each app for when the website cannot be reached.
 
 | App | File | Build it from the main folder |
 | --- | --- | --- |
@@ -9,7 +9,7 @@ Two apps made from `kindword-react`, for Android 8 or newer. The pages are insid
 
 ## Update an app
 
-Do this after changing the website or `kindword-react/.env`:
+Changes to the website need no new APK. Build a new one after changing this folder, when the website gets a new address, or now and then to refresh the stored copy:
 
 1. In `apps.json`, raise that app's `code` by 1, and change `version` if you like.
 2. Build it, then install the new file over the old app.
