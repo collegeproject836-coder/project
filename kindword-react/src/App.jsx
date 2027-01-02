@@ -19,14 +19,18 @@ import Privacy from './pages/Privacy'
 import Questions from './pages/Questions'
 import Refer from './pages/Refer'
 
-/* Pages that show or save something under a person's name */
-const needsAccount = (route) => route.page === 'refer' || route.page === 'application' || (route.page === 'activity' && route.tab !== 'saved')
+/* Pages that ask people to log in first, and what the login form says. They come straight back afterwards. */
+const LOGIN_TEXT = {
+  jobs: 'Log in to find jobs. You will come straight back here.',
+  refer: 'Log in to post a job. You will come straight back here.',
+}
+const needsAccount = (route) => route.page === 'jobs' || route.page === 'refer' || route.page === 'application' || (route.page === 'activity' && route.tab !== 'saved')
 const needsData = (route) => ['jobs', 'job', 'application', 'refer', 'activity', 'admin'].includes(route.page)
 
 function Page({ route }) {
   const { ready, user } = useAccount()
   const data = useData()
-  if (needsAccount(route) && ready && !user) return <Account text={route.page === 'refer' ? 'Log in to post a job. You will come straight back here.' : undefined} />
+  if (needsAccount(route) && ready && !user) return <Account text={LOGIN_TEXT[route.page]} />
   if (route.page === 'admin' && ready && !user) return <Admin tab={route.tab} />
   if (needsData(route) && !(ready && data.ready)) return <Loading offline={data.offline} />
 
