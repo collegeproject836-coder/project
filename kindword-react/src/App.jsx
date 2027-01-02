@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import { CookieNotice } from './components/CookieNotice'
 import { Dock, Footer, Header, SideMenu, Toast } from './components/Frame'
-import { useAccount } from './lib/account'
+import { getAccount, useAccount } from './lib/account'
 import { getData, useData } from './lib/data'
 import { findJob } from './lib/jobs'
 import { useAddress, useRoute } from './lib/router'
@@ -51,7 +51,7 @@ function titleOf(route) {
     case 'refer': return route.id ? 'Edit job' : 'Post a job'
     case 'activity': return { mine: 'My openings', saved: 'Saved jobs', sent: 'My requests' }[route.tab]
     case 'admin': return { jobs: 'Admin jobs', applications: 'Admin applications' }[route.tab] || 'Admin'
-    default: return { home: 'Home', jobs: 'Find jobs', account: 'Account', how: 'How a referral works', questions: 'Common questions', privacy: 'Privacy and cookies', application: 'Application details' }[route.page]
+    default: return { home: 'Home', jobs: 'Find jobs', account: getAccount().user ? 'Your profile' : 'Log in', how: 'How a referral works', questions: 'Common questions', privacy: 'Privacy and cookies', application: 'Application details' }[route.page]
   }
 }
 
@@ -60,6 +60,7 @@ export default function App() {
   const address = useAddress()
   const menu = useRef()
   const { ready } = useData()
+  const { user } = useAccount()
 
   useLayoutEffect(() => {
     scrollTo(0, 0)
@@ -69,7 +70,7 @@ export default function App() {
     if (route.hash !== 'activity-mine') setUi({ notice: '' })
     if (route.page === 'admin') setUi({ afterEdit: 'admin-jobs' })
     if (route.page === 'activity') setUi({ afterEdit: 'activity-mine' })
-  }, [route.hash, ready])
+  }, [route.hash, ready, user])
 
   const openMenu = () => {
     menu.current.showModal()

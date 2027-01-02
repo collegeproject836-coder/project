@@ -12,7 +12,7 @@ export const onAccount = store.subscribe
 
 onAuthStateChanged(auth, async (user) => {
   if (!user) return store.set({ ready: true, user: null, isAdmin: false })
-  const person = { uid: user.uid, email: user.email }
+  const person = { uid: user.uid, email: user.email, name: user.displayName || '' }
   store.set({ ready: true, user: person, isAdmin: null })
   // firestore.rules decides who is an admin, and lets only admins read this, even when it is empty.
   const isAdmin = await getDoc(doc(db, 'admins', user.uid)).then(() => true, () => false)

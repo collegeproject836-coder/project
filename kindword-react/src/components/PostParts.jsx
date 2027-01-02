@@ -64,7 +64,7 @@ export const MAX_SKILLS = 6
 export const splitSkills = (text) => [...new Set(text.split(',').map((s) => s.trim()).filter(Boolean))]
 
 /** Skills as tags: type one, then press Enter or a comma. The form gets them as "skills". */
-export function SkillBox({ id, start, onChange }) {
+export function SkillBox({ id, start, onChange, max = MAX_SKILLS }) {
   const [skills, setSkills] = useState(() => splitSkills(start))
   const [text, setText] = useState('')
   const change = (next, rest) => {
@@ -72,7 +72,7 @@ export function SkillBox({ id, start, onChange }) {
     setText(rest)
     onChange(next)
   }
-  const add = (typed, rest = '') => change(splitSkills([...skills, typed].join(',')).slice(0, MAX_SKILLS), rest)
+  const add = (typed, rest = '') => change(splitSkills([...skills, typed].join(',')).slice(0, max), rest)
   const type = (e) => {
     const { value } = e.target
     const cut = value.lastIndexOf(',')
@@ -86,7 +86,7 @@ export function SkillBox({ id, start, onChange }) {
       if (text.trim()) add(text)
     } else if (e.key === 'Backspace' && !text && skills.length) change(skills.slice(0, -1), '')
   }
-  const full = skills.length >= MAX_SKILLS
+  const full = skills.length >= max
   return (
     <div className="tagBox" onClick={(e) => e.target === e.currentTarget && e.currentTarget.querySelector('input:not([type=hidden])').focus()}>
       {skills.map((s) => (
@@ -94,7 +94,7 @@ export function SkillBox({ id, start, onChange }) {
       ))}
       <input id={id} type="text" value={text} onChange={type} onKeyDown={press} onBlur={() => text.trim() && add(text)} readOnly={full} maxLength={60} enterKeyHint="enter" autoComplete="off"
         placeholder={full ? '' : skills.length ? 'Add another' : 'Type a skill, then press Enter'} aria-describedby="skillHint" />
-      <input type="hidden" name="skills" value={splitSkills([...skills, text].join(',')).join(', ')} />
+      <input type="hidden" name="skills" value={splitSkills([...skills, text].join(',')).slice(0, max).join(', ')} />
     </div>
   )
 }

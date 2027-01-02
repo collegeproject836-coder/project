@@ -8,6 +8,12 @@ import { Icon, Logo } from './Icon'
 
 const here = (yes) => (yes ? 'page' : undefined)
 
+function toSettings() {
+  const settings = document.getElementById('settings')
+  settings.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+  settings.focus({ preventScroll: true })
+}
+
 export function Header({ onMenu }) {
   const page = menuPage(useRoute())
   const { user } = useAccount()
@@ -23,9 +29,10 @@ export function Header({ onMenu }) {
       </nav>
       <div className="actions">
         <a href="#activity-saved" aria-label="Saved jobs"><Icon name="bookmark" /><span>Saved jobs</span></a>
-        <a href="#account" id="accountLink" aria-label={user ? 'Your account' : 'Log in'} aria-current={here(page === 'account')}><Icon name="person" /><span>{user ? 'Account' : 'Log in'}</span></a>
+        <a href="#account" id="accountLink" aria-label={user ? 'Your profile' : 'Log in'} aria-current={here(page === 'account')}><Icon name="person" /><span>{user ? 'Profile' : 'Log in'}</span></a>
         <a href="#refer" className="btn"><span aria-hidden="true" style={{ fontSize: 22 }}>+</span> Post a job</a>
       </div>
+      {page === 'account' && user && <button id="gearBtn" type="button" aria-label="Account settings" onClick={toSettings}><Icon name="gear" /></button>}
       <button id="menuBtn" type="button" aria-label="Open menu" aria-haspopup="dialog" onClick={onMenu}><Icon name="menu" /></button>
     </header>
   )
@@ -97,7 +104,7 @@ export function SideMenu({ ref }) {
         {link('activity', 'plane', 'My requests', 'sent')}
         {link('activity-saved', 'bookmark', 'Saved jobs', 'saved')}
         {link('activity-mine', 'bag', 'My openings', 'mine')}
-        {link('account', 'person', user ? 'Your account' : 'Log in')}
+        {link('account', 'person', user ? 'Your profile' : 'Log in')}
         <h2>Help</h2>
         {link('how', 'route', 'How a referral works')}
         {link('questions', 'question', 'Common questions')}
@@ -109,16 +116,16 @@ export function SideMenu({ ref }) {
 
 /** The bar at the bottom of the screen on phones. */
 export function Dock() {
-  const route = useRoute()
-  const page = route.tab === 'saved' ? 'activity-saved' : menuPage(route)
+  const page = menuPage(useRoute())
+  const { user } = useAccount()
   const link = (to, icon, label, className) => <a href={`#${to}`} className={className} aria-current={here(to === page)}><Icon name={icon} />{label}</a>
   return (
     <nav id="dock" aria-label="Menu" onClick={(e) => toTopIfHere(e, true)}>
       {link('home', 'home', 'Home')}
       {link('jobs', 'searchFill', 'Find jobs')}
       {link('refer', 'plusBig', 'Post', 'add')}
-      {link('activity-saved', 'bookmarkFill', 'Saved')}
       {link('activity', 'clipboard', 'My activity')}
+      {link('account', 'personFill', user ? 'Profile' : 'Log in')}
     </nav>
   )
 }

@@ -2,29 +2,37 @@ import { useEffect, useRef, useState } from 'react'
 import { AuthForm } from '../components/AuthForm'
 import { Icon } from '../components/Icon'
 import { JobActions, JobDetails } from '../components/JobParts'
+import { Loading } from '../components/Loading'
 import { addApplication, problemSaving } from '../lib/actions'
 import { useAccount } from '../lib/account'
 import { getData, loadContact, useData } from '../lib/data'
 import { getEmailService, recipients, sendAutomatically, useEmailService } from '../lib/email'
 import { pay } from '../lib/format'
 import { findJob, isClosed, isOpen, isRejected, myApplication, referralsLeft } from '../lib/jobs'
+import { profileResume, useProfile } from '../lib/profile'
+import { pdfProblem } from '../lib/resume'
 import { go } from '../lib/router'
 import { toast } from '../lib/ui'
 
-const MAX_PDF = 5 * 1024 * 1024
 /* What was typed, so it is still there after looking at another page. */
 const typed = { name: '', email: '', cv: '', note: '', file: null }
 
 function checkFile(input) {
   const file = input.files[0]
-  input.setCustomValidity(!file ? '' : !/\.pdf$/i.test(file.name) && file.type !== 'application/pdf' ? 'Choose a PDF file.' : file.size > MAX_PDF ? 'Choose a PDF smaller than 5 MB.' : '')
+  input.setCustomValidity(pdfProblem(file))
   if (file) input.reportValidity()
   typed.file = file || null
 }
 
 function ApplyForm({ job }) {
   const form = useRef(), title = useRef(), file = useRef(), busy = useRef(false)
-  const [matched, setMatched] = useState(0)
+  const { profile } = useProfile()
+  const [known] = useState(() => {
+    const mine = profile.skills.map((s) => s.toLowerCase())
+    return job.skills.filter((s) => mine.includes(s.toLowerCase()))
+  })
+  const [matched, setMatched] = useState(known.length)
+  const [fromProfile, setFromProfile] = useState(false) // the résumé saved in the profile is attached
   const [problem, setProblem] = useState('')
   const [sending, setSending] = useState(false)
   const { user } = useAccount()
@@ -36,10 +44,18 @@ function ApplyForm({ job }) {
 
   useEffect(() => loadContact(job.id), [job.id])
   useEffect(() => {
-    if (typed.file) {
+    const attach = (pdf) => {
       const files = new DataTransfer()
-      files.items.add(typed.file)
+      files.items.add(pdf)
       file.current.files = files.files
+    }
+    if (typed.file) attach(typed.file)
+    else if (profile.file) {
+      profileResume(profile.file).then((pdf) => {
+        if (!pdf || !file.current || file.current.files.length || typed.cv) return
+        attach(pdf)
+        setFromProfile(true)
+      }, () => {}) // they can still choose a file
     }
     if (innerWidth <= 860) form.current.scrollIntoView()
     title.current.focus({ preventScroll: true })
@@ -84,7 +100,7 @@ function ApplyForm({ job }) {
       <fieldset>
         <legend>Which of these skills do you have?</legend>
         <div className="chips" id="skillBox">
-          {job.skills.map((s) => <label key={s}><input type="checkbox" name="skills" value={s} />{s}</label>)}
+          {job.skills.map((s) => <label key={s}><input type="checkbox" name="skills" value={s} defaultChecked={known.includes(s)} />{s}</label>)}
         </div>
       </fieldset>
       <span className="fitBar" aria-hidden="true"><i style={{ scale: `${matched / total} 1` }} /></span>
@@ -93,9 +109,10 @@ function ApplyForm({ job }) {
           ? `You match ${matched} of ${total} skills. ${matched === total ? 'Say in your note where you used them.' : 'Use your note to say how you are learning the rest.'}`
           : 'The employee will see which ones you tick.'}
       </p>
-      <label>Full name<input id="aName" name="name" defaultValue={typed.name} required maxLength={80} autoComplete="name" /></label>
+      <label>Full name<input id="aName" name="name" defaultValue={typed.name || profile.name} required maxLength={80} autoComplete="name" /></label>
       <label>Email<input id="aEmail" name="email" defaultValue={typed.email || user.email} type="email" pattern="[^@\s]+@[^@\s]+\.[^@\s]+" required maxLength={120} autoComplete="email" /></label>
-      <label>Résumé PDF <span>(optional, up to 5 MB)</span><input id="aFile" ref={file} type="file" accept="application/pdf,.pdf" onChange={(e) => checkFile(e.target)} /></label>
+      <label>Résumé PDF <span>(optional, up to 5 MB)</span><input id="aFile" ref={file} type="file" accept="application/pdf,.pdf" onChange={(e) => { checkFile(e.target); setFromProfile(false) }} /></label>
+      {fromProfile && <p id="savedCv" role="status">The résumé from your profile is attached.</p>}
       <label>Or a résumé link <span>(optional)</span><input id="aCv" name="cv" defaultValue={typed.cv} type="url" pattern="https://.*" title="Start the link with https://" placeholder="https://" maxLength={300} /></label>
       <label>Your note<textarea id="aNote" name="note" defaultValue={typed.note} required minLength={40} maxLength={800} placeholder="Why this job, and one result you are proud of" /></label>
       <p className="soft" id="noteCount">{!length ? 'At least 40 characters' : length < 40 ? `${40 - length} more characters needed` : `${length} of 800 characters`}</p>
@@ -160,6 +177,7 @@ function NextStep({ job }) {
 export default function Job({ id, applying }) {
   const data = useData()
   const { user } = useAccount()
+  const { ready } = useProfile()
   const job = findJob(data, id)
   useEffect(() => {
     if (!job) go('jobs')
@@ -172,7 +190,7 @@ export default function Job({ id, applying }) {
       <p><a href="#jobs">Back to all jobs</a></p>
       <div className="detail">
         <div id="jobInfo" className="jd"><JobDetails job={job} heading="h1" /></div>
-        <div>{canApply && !user ? <AuthForm title="Log in to apply" text="Then you can fill in the form and follow your application." canSignUp level="h2" /> : canApply ? <ApplyForm job={job} /> : <NextStep job={job} />}</div>
+        <div>{canApply && !user ? <AuthForm title="Log in to apply" text="Then you can fill in the form and follow your application." canSignUp level="h2" /> : canApply && !ready ? <Loading /> : canApply ? <ApplyForm job={job} /> : <NextStep job={job} />}</div>
       </div>
     </section>
   )

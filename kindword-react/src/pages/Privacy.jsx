@@ -19,11 +19,12 @@ export default function Privacy() {
     <section className="band" data-view="privacy">
       <div className="policy">
         <h1>Privacy and cookies</h1>
-        <p className="soft">Last updated 31 December 2026</p>
+        <p className="soft">Last updated 2 January 2027</p>
 
         <h2>What we keep</h2>
         <ul>
           <li><b>Your account:</b> your email address. Google Firebase handles your password, and we cannot see it. If you continue with Google, Google also gives us your name and profile picture address.</li>
+          <li><b>Your profile, if you fill it in:</b> your name, job title, city, skills, job preferences, education and résumé.</li>
           <li><b>When you apply:</b> your name, email, note, skills, résumé, and the progress of your application.</li>
           <li><b>When you post a job:</b> the job details, your name and role, your email, and the hiring team’s email if you add one.</li>
         </ul>
@@ -31,6 +32,7 @@ export default function Privacy() {
 
         <h2>Who can see it</h2>
         <ul>
+          <li><b>Your profile</b> can be seen only by you. When you apply for a job, its details fill in the form, and you choose what to send.</li>
           <li><b>Your application</b> can be seen by the person who posted the job and by the Kindword admin.</li>
           <li><b>If your application is emailed,</b> the referrer or hiring team also receives your details. The apply form tells you when this happens automatically.</li>
           <li><b>A job you post</b> is public, with your name and role. Your email and the hiring team’s email are shown only to people who are logged in.</li>
@@ -50,6 +52,7 @@ export default function Privacy() {
 
         <h2>Removing your details</h2>
         <ul>
+          <li><b>Your profile:</b> change or empty its details, and remove the résumé, in <a href="#account">your profile</a>.</li>
           <li><b>An application:</b> withdraw it in <a href="#activity">My requests</a>. This deletes it and the résumé file from Kindword, but not emails that were already sent.</li>
           <li><b>A job:</b> remove it in <a href="#activity-mine">My openings</a>. Applications for it stay until the applicant withdraws them or the admin deletes them.</li>
           {CONTACT && <li><b>Your account, or anything else:</b> email <a href={`mailto:${CONTACT}`}>{CONTACT}</a>.</li>}
